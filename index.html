@@ -1,0 +1,2194 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="hiragana-pwa-version" content="20261210064318">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ひらがなハウス">
+<meta name="theme-color" content="#e04f6f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+img { max-width: 100%; }
+.key, .choice, .lvl, .slot, .ta, .navbtn, .bigbtn { -webkit-user-select: none; user-select: none; }
+</style>
+<title>ひらがなハウス</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one column for small hands — home (big start button, missions, my room) → one task per screen with huge letter tiles; everything is spoken aloud. The room is an isometric diorama. */
+:root {
+  --bg: #fbf0ec;
+  --paper: #ffffff;
+  --ink: #3b2a35;
+  --muted: #8a6f7c;
+  --line: #f0d9d6;
+  --berry: #e04f6f;
+  --berry-ink: #ffffff;
+  --berry-soft: #fde1e6;
+  --sun: #ffc23d;
+  --leaf: #3fae74;
+  --skyc: #3d97d6;
+  --plum: #8d6ad8;
+  --wrong: #d9434a;
+  --wrong-soft: #fde7e4;
+  --ok-soft: #e1f5ea;
+  --star-off: #eadbd8;
+  --room1: #fff7f1; --room2: #f6dfd8;
+  --font-ui: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Meiryo", sans-serif;
+  --font-kana: "Klee One", "UD Digi Kyokasho N-R", "Hiragino Mincho ProN", "Zen Maru Gothic", serif;
+  --font-num: "Fredoka", "Zen Maru Gothic", "Arial Rounded MT Bold", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #2a1a22; --paper: #3a2530; --ink: #fbeef2; --muted: #c9a9b7; --line: #573a47;
+    --berry: #ff7d98; --berry-ink: #2a0b14; --berry-soft: #5a2c3a;
+    --sun: #ffcb52; --leaf: #4ccf91; --skyc: #6cb8ec; --plum: #b39bf0;
+    --wrong: #ff7b80; --wrong-soft: #4a2a2f; --ok-soft: #1d4a3a; --star-off: #553a46;
+    --room1: #4a3140; --room2: #2f1f28;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #2a1a22; --paper: #3a2530; --ink: #fbeef2; --muted: #c9a9b7; --line: #573a47;
+  --berry: #ff7d98; --berry-ink: #2a0b14; --berry-soft: #5a2c3a;
+  --sun: #ffcb52; --leaf: #4ccf91; --skyc: #6cb8ec; --plum: #b39bf0;
+  --wrong: #ff7b80; --wrong-soft: #4a2a2f; --ok-soft: #1d4a3a; --star-off: #553a46;
+  --room1: #4a3140; --room2: #2f1f28;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-ui); font-size: 16px; line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.app {
+  max-width: 580px; margin: 0 auto; min-height: 100%;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+  display: flex; flex-direction: column;
+}
+[hidden] { display: none !important; }
+.screen { display: flex; flex-direction: column; gap: 16px; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.kana { font-family: var(--font-kana); font-weight: 600; }
+.note { color: var(--muted); font-size: .85rem; }
+.credit { color: var(--muted); font-size: .75rem; text-align: center; margin: 0; }
+
+/* ---------- home ---------- */
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.brand h1 { margin: 0; font-weight: 900; font-size: 1.7rem; letter-spacing: .06em; }
+.brand h1 span { color: var(--berry); }
+.brand small { color: var(--muted); font-weight: 700; text-align: right; }
+.cloud { display: inline-block; margin-left: 6px; font-size: .78rem; color: var(--leaf); }
+.cloud.err { color: var(--berry); }
+.hero {
+  background: var(--berry); color: var(--berry-ink);
+  border-radius: 28px; padding: 16px 18px;
+  display: grid; grid-template-columns: 96px 1fr; gap: 8px 14px; align-items: center;
+}
+.owlbtn { padding: 0; display: block; }
+.owl { width: 96px; height: auto; display: block; }
+.owl .ob { fill: #b97a56; }
+.owl .obelly { fill: #f6dcc0; }
+.owl .oew { fill: #fff; }
+.owl .oe { fill: #2b1d22; }
+.owl .ok { fill: var(--sun); }
+.owl .oc { fill: #ff9fb0; opacity: .8; }
+.bubble {
+  background: var(--paper); color: var(--ink); border-radius: 18px; padding: 10px 14px;
+  font-weight: 700; font-size: 1.05rem; position: relative; text-wrap: balance; text-align: left;
+}
+.bubble::before { content: ""; position: absolute; left: -8px; top: 50%; translate: 0 -50%; border: 8px solid transparent; border-right-color: var(--paper); border-left: 0; }
+.chips { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { background: rgba(0,0,0,.14); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: .9rem; display: inline-flex; gap: 6px; align-items: center; }
+.chip .num { font-size: 1.05rem; }
+
+.start {
+  background: var(--sun); color: #3a2a00; border-radius: 28px; padding: 18px;
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; text-align: left; width: 100%;
+  border-bottom: 7px solid color-mix(in srgb, var(--sun) 62%, #000);
+}
+.start:active { transform: translateY(3px); border-bottom-width: 4px; }
+.start .play { width: 76px; height: 76px; border-radius: 50%; background: #fff; display: grid; place-items: center; grid-row: span 2; }
+.start .play svg { width: 34px; height: 34px; margin-left: 6px; fill: var(--berry); }
+.start b { font-size: 1.45rem; font-weight: 900; line-height: 1.3; }
+.start .sub { font-weight: 700; font-size: .9rem; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mini { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 10px; background: #fff; color: var(--berry); font-family: var(--font-kana); font-weight: 600; font-size: 1.4rem; line-height: 1; }
+
+.mission { background: var(--paper); border: 2px solid var(--line); border-radius: 22px; padding: 14px 16px; display: grid; gap: 8px; }
+.mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; }
+.mhead b { font-size: 1.15rem; font-weight: 900; }
+.mhead span { color: var(--muted); font-weight: 700; font-size: .82rem; }
+.mission ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mission li button { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; font-weight: 700; padding: 7px 10px; border-radius: 14px; background: var(--bg); line-height: 1.4; text-align: left; }
+.mission .ck { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--line); display: grid; place-items: center; font-size: 1.05rem; background: var(--paper); }
+.mission li.done button { background: var(--ok-soft); }
+.mission li.done .ck { background: var(--leaf); border-color: var(--leaf); color: #fff; font-weight: 900; }
+.mission li.done .mt { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
+.mission .pt { font-family: var(--font-num); font-weight: 600; color: var(--berry); white-space: nowrap; font-size: .9rem; }
+
+.housecard { display: grid; gap: 10px; background: var(--paper); border: 2px solid var(--line); border-radius: 22px; padding: 12px; text-align: left; width: 100%; }
+.housecard .row2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 900; font-size: 1.1rem; }
+.housecard .row2 small { color: var(--muted); font-weight: 700; font-size: .85rem; }
+
+.navrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.navbtn { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 10px 6px; font-weight: 900; display: grid; gap: 2px; justify-items: center; text-align: center; line-height: 1.35; }
+.navbtn .ic { font-size: 1.7rem; line-height: 1.2; }
+.navbtn small { color: var(--muted); font-weight: 700; font-size: .75rem; }
+.navbtn small.due { color: var(--berry); }
+
+/* ---------- lesson ---------- */
+.qtop { display: flex; align-items: center; gap: 10px; }
+.iconbtn { width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); font-size: 1.3rem; font-weight: 900; display: grid; place-items: center; }
+#btnQuit.arm { width: auto; padding: 0 14px; border-radius: 999px; font-size: .95rem; border-color: var(--berry); color: var(--berry); }
+.dots { flex: 1; display: flex; gap: 5px; min-width: 0; }
+.dots i { flex: 1; height: 12px; border-radius: 6px; background: var(--star-off); }
+.dots i.ok { background: var(--leaf); }
+.dots i.ng { background: var(--sun); }
+.dots i.now { background: var(--berry); animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
+.qcard { background: var(--paper); border-radius: 28px; border: 2px solid var(--line); padding: 14px 16px 18px; display: grid; gap: 10px; justify-items: center; text-align: center; }
+.qprompt { font-weight: 900; color: var(--berry); font-size: 1.05rem; margin: 0; }
+.qprompt small { display: block; color: var(--muted); font-weight: 700; font-size: .8rem; }
+#stage { display: grid; justify-items: center; gap: 10px; width: 100%; }
+.speaker { width: 132px; height: 132px; border-radius: 50%; background: var(--berry-soft); display: grid; place-items: center; }
+.speaker svg { width: 70px; height: 70px; fill: var(--berry); }
+.talk { animation: talk .55s infinite alternate; }
+@keyframes talk { to { transform: scale(1.06); } }
+.picbig { font-size: clamp(5rem, 28vw, 7.5rem); line-height: 1.15; padding: 4px 18px; border-radius: 24px; background: var(--bg); }
+.kanabig { font-family: var(--font-kana); font-weight: 600; font-size: clamp(6rem, 34vw, 9rem); line-height: 1.1; color: var(--ink); padding: 0 24px; border-radius: 24px; background: var(--bg); }
+.combo { font-weight: 900; color: var(--berry); font-size: .95rem; min-height: 1.5em; margin: 0; }
+
+.choices { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 12px; }
+.ch { min-height: 120px; border-radius: 24px; background: var(--paper); border: 3px solid var(--line); border-bottom-width: 7px; display: grid; place-items: center; -webkit-user-select: none; user-select: none; transition: transform .1s; }
+.ch:active { transform: translateY(3px); border-bottom-width: 4px; }
+.ch.k { font-family: var(--font-kana); font-weight: 600; font-size: clamp(3.4rem, 17vw, 4.8rem); line-height: 1; }
+.ch.p { font-size: clamp(3rem, 15vw, 4.2rem); line-height: 1; }
+.ch.t { min-height: 92px; font-family: var(--font-kana); font-weight: 600; font-size: clamp(2.6rem, 13vw, 3.4rem); line-height: 1; }
+.ch.ok { background: var(--ok-soft); border-color: var(--leaf); }
+.ch.ng { background: var(--wrong-soft); border-color: var(--wrong); opacity: .55; }
+.ch.used { visibility: hidden; }
+.ch.hint { border-color: var(--sun); animation: hint .7s infinite alternate; }
+@keyframes hint { to { transform: scale(1.07); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 45%, transparent); } }
+.ch[disabled] { cursor: default; }
+
+.intro { display: grid; gap: 12px; justify-items: center; width: 100%; }
+.bigkana { font-family: var(--font-kana); font-weight: 600; font-size: clamp(8rem, 46vw, 12rem); line-height: 1; color: var(--berry); padding: 6px 28px 14px; border-radius: 30px; background: var(--berry-soft); }
+.intropic { display: grid; justify-items: center; gap: 2px; padding: 8px 22px; border-radius: 22px; background: var(--bg); }
+.intropic .em { font-size: 5rem; line-height: 1.1; }
+.intropic .iw { font-family: var(--font-kana); font-weight: 600; font-size: 2.2rem; letter-spacing: .1em; line-height: 1.2; }
+.intropic .iw b, .wordlbl b { color: var(--berry); font-size: 1.25em; }
+.intro .arrow { color: var(--berry); font-size: 1.2rem; line-height: 1; }
+.intro .bigkana { font-size: clamp(6rem, 34vw, 9rem); }
+.wordlbl { font-family: var(--font-kana); font-weight: 600; font-size: 2rem; letter-spacing: .1em; line-height: 1.2; }
+.ch.k.withpic { display: grid; place-items: center; gap: 2px; padding: 6px 4px; }
+.ch.k .te { font-size: .62em; line-height: 1.1; }
+.ch.k .te.faint { opacity: .3; }
+.actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+
+.wslots { display: flex; gap: 10px; justify-content: center; }
+.wslot { width: 66px; height: 74px; border-radius: 16px; border: 3px dashed var(--muted); display: grid; place-items: center; font-family: var(--font-kana); font-weight: 600; font-size: 2.8rem; line-height: 1; }
+.wslot.on { border-style: solid; border-color: var(--leaf); background: var(--ok-soft); animation: pop .35s; }
+.wslot.cur { border-color: var(--berry); border-style: solid; }
+
+.bigbtn { background: var(--berry); color: var(--berry-ink); border-radius: 18px; padding: 14px 20px; font-weight: 900; font-size: 1.15rem; border-bottom: 5px solid color-mix(in srgb, var(--berry) 65%, #000); }
+.bigbtn.alt { background: var(--paper); color: var(--ink); border: 2px solid var(--line); border-bottom-width: 5px; }
+.bigbtn.sun { background: var(--sun); color: #3a2a00; border-bottom-color: color-mix(in srgb, var(--sun) 65%, #000); }
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+#pop { position: fixed; left: 50%; top: 42%; translate: -50% -50%; font-size: 9rem; line-height: 1; pointer-events: none; z-index: 40; opacity: 0; color: var(--berry); font-weight: 900; }
+#pop.on { animation: bigpop 1s both; }
+@keyframes bigpop { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+
+/* ---------- result ---------- */
+.res { background: var(--paper); border-radius: 28px; border: 2px solid var(--line); padding: 22px 18px; display: grid; gap: 10px; justify-items: center; text-align: center; }
+.res .resem { font-size: 4.4rem; line-height: 1; animation: pop .6s both; }
+.res h2 { margin: 0; font-size: 1.8rem; font-weight: 900; text-wrap: balance; }
+.res-score { font-weight: 700; color: var(--muted); margin: 0; font-size: .9rem; }
+.res-score .num { font-size: 1.3rem; color: var(--ink); }
+.reslabel { font-weight: 900; margin: 6px 0 0; }
+.tilerow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.tile { width: 76px; border-radius: 18px; background: var(--berry-soft); display: grid; justify-items: center; padding: 6px 4px 4px; animation: pop .5s both; }
+.tile .tk { font-family: var(--font-kana); font-weight: 600; font-size: 2.8rem; line-height: 1.05; color: var(--berry); }
+.tile .te { font-size: 1.5rem; line-height: 1.2; }
+.tile.got { background: color-mix(in srgb, var(--sun) 30%, var(--paper)); border: 3px solid var(--sun); }
+.gains { background: var(--bg); border-radius: 18px; padding: 12px 14px; width: 100%; display: grid; gap: 6px; }
+.gtotal { font-weight: 900; font-size: 1.15rem; text-align: center; }
+.gtotal .num { font-size: 1.7rem; color: var(--berry); }
+.gains ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; font-weight: 700; text-align: left; }
+.gains li { display: flex; justify-content: space-between; gap: 8px; }
+.gains li b { color: var(--berry); white-space: nowrap; font-family: var(--font-num); }
+.grew { background: color-mix(in srgb, var(--leaf) 18%, var(--paper)); border: 2px solid var(--leaf); border-radius: 14px; padding: 8px; font-weight: 900; text-align: center; width: 100%; }
+.resbtns { display: grid; gap: 10px; }
+
+/* ---------- my room ---------- */
+.room { display: block; width: 100%; max-width: 100%; border-radius: 20px; background: radial-gradient(ellipse at 50% 40%, var(--room1), var(--room2)); overflow: hidden; }
+.room svg { display: block; width: 100%; height: auto; }
+.room.editing { outline: 3px dashed var(--berry); outline-offset: -3px; touch-action: none; }
+.room.editing [data-id] { cursor: grab; }
+.room .newi { animation: drop .8s both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes drop { 0% { transform: translateY(-60px) scale(.5); opacity: 0; } 70% { transform: translateY(4px) scale(1.06); opacity: 1; } 100% { transform: none; } }
+.room.grown svg { animation: grow 1s both; transform-origin: 50% 100%; }
+@keyframes grow { 0% { transform: scale(.85); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+.roombar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.roombar .bigbtn { padding: 10px 18px; font-size: 1rem; }
+.roombar .bigbtn.on { background: var(--leaf); color: #fff; border-bottom-color: color-mix(in srgb, var(--leaf) 65%, #000); }
+.fruit { font-family: var(--font-num); font-weight: 700; font-size: 1.4rem; }
+.lvbox { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; display: grid; gap: 6px; }
+.lvtop { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; }
+.lvtop b { font-weight: 900; font-size: 1.15rem; }
+.lvtop span { font-weight: 900; color: var(--berry); }
+.lvbar { height: 12px; border-radius: 6px; background: var(--star-off); overflow: hidden; }
+.lvbar i { display: block; height: 100%; background: var(--leaf); }
+.lvbox small { color: var(--muted); font-weight: 700; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tab { border-radius: 14px; padding: 9px; font-weight: 900; background: var(--paper); border: 2px solid var(--line); }
+.tab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.item { background: var(--paper); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 18px; padding: 8px 10px; display: grid; grid-template-columns: 56px 1fr; gap: 0 8px; align-items: center; text-align: left; min-width: 0; }
+.item .thumb { width: 56px; height: 56px; grid-row: span 2; display: grid; place-items: center; }
+.item .thumb svg { width: 56px; height: 56px; }
+.item .thumb.em { font-size: 2.1rem; }
+.item .swatch { width: 40px; height: 40px; border-radius: 10px; grid-row: span 2; border: 2px solid var(--line); justify-self: center; }
+.item b { font-weight: 900; line-height: 1.3; font-size: .95rem; }
+.item .price { font-family: var(--font-num); font-weight: 600; color: var(--berry); font-size: .95rem; line-height: 1.3; }
+.item.have { background: var(--ok-soft); border-color: var(--leaf); }
+.item.have .price, .item.stored .price, .item.locked .price, .item.arm .price { font-family: var(--font-ui); font-weight: 700; font-size: .78rem; color: var(--muted); }
+.item.have .price { color: var(--leaf); }
+.item.stored { background: var(--bg); }
+.item.arm { border-color: var(--sun); background: color-mix(in srgb, var(--sun) 22%, var(--paper)); }
+.item.arm .price { color: var(--ink); }
+.item[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* ---------- board / calendar / parents ---------- */
+.pagehead { display: flex; align-items: center; gap: 12px; }
+.pagehead h2 { margin: 0; font-size: 1.4rem; font-weight: 900; }
+.subhead { margin: 0; font-size: 1.1rem; font-weight: 900; }
+.bprev { background: var(--paper); border: 2px solid var(--line); border-radius: 24px; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 130px; width: 100%; }
+.bprev .bk { font-family: var(--font-kana); font-weight: 600; font-size: 6rem; line-height: 1; color: var(--berry); }
+.bprev .bw { display: grid; justify-items: center; }
+.bprev .bw .em { font-size: 3rem; line-height: 1.15; }
+.bprev .bw span:last-child { font-family: var(--font-kana); font-weight: 600; font-size: 1.4rem; }
+.board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bt { aspect-ratio: 1; max-width: 100%; min-width: 0; border-radius: 14px; background: var(--paper); border: 2px solid var(--line); position: relative; display: grid; place-items: center; padding: 0; }
+.bt .bk { font-family: var(--font-kana); font-weight: 600; font-size: clamp(1.7rem, 8.5vw, 2.6rem); line-height: 1; }
+.bt .bd { position: absolute; bottom: 3px; left: 0; right: 0; font-size: .5rem; letter-spacing: 1px; color: var(--berry); line-height: 1; }
+.bt .bem { position: absolute; top: 2px; right: 3px; font-size: clamp(.8rem, 3.6vw, 1.1rem); line-height: 1; }
+.bt.no .bk { color: var(--line); }
+.bt.learn { background: var(--berry-soft); border-color: color-mix(in srgb, var(--berry) 40%, var(--paper)); }
+.bt.got { background: color-mix(in srgb, var(--sun) 26%, var(--paper)); border-color: var(--sun); }
+.bt.sel { outline: 3px solid var(--berry); outline-offset: 1px; }
+.bt.blank { background: none; border: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; font-weight: 700; color: var(--muted); margin: 0; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; border: 2px solid var(--line); background: var(--paper); }
+.legend i.l { background: var(--berry-soft); }
+.legend i.g { background: color-mix(in srgb, var(--sun) 26%, var(--paper)); border-color: var(--sun); }
+.panel { background: var(--paper); border: 2px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 10px; }
+.panel h3 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+.panel p { margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stats div { background: var(--berry-soft); border-radius: 14px; padding: 8px 4px; }
+.stats .num { display: block; font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.stats small { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.tblwrap { overflow-x: auto; }
+table.prog { width: 100%; border-collapse: collapse; font-size: .88rem; }
+table.prog th, table.prog td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+table.prog th { color: var(--muted); font-size: .78rem; letter-spacing: .04em; }
+table.kt { border-collapse: separate; border-spacing: 4px; font-size: .8rem; }
+table.kt th { color: var(--muted); font-size: .75rem; white-space: nowrap; padding-right: 4px; text-align: left; }
+table.kt td { text-align: center; background: var(--bg); border-radius: 10px; padding: 3px 2px; min-width: 46px; line-height: 1.25; }
+table.kt td.g { background: color-mix(in srgb, var(--sun) 26%, var(--paper)); }
+table.kt td.e { background: none; }
+table.kt .k { font-family: var(--font-kana); font-weight: 600; font-size: 1.3rem; display: block; }
+table.kt .lv { color: var(--berry); letter-spacing: 1px; font-size: .62rem; display: block; }
+table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-family: var(--font-num); }
+.row { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.row label { font-weight: 700; }
+.row input[type="text"], .row select { font: inherit; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); width: 11em; max-width: 100%; }
+.row input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--berry); }
+.danger { color: var(--wrong); font-weight: 900; border: 2px solid var(--wrong); border-radius: 14px; padding: 8px 14px; }
+.smallbtn { font-weight: 900; border: 2px solid var(--line); border-radius: 14px; padding: 8px 14px; background: var(--bg); }
+#cloudStatus { font-weight: 700; color: var(--ink); }
+.bkbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bkbtns .bigbtn { font-size: .95rem; padding: 12px 8px; }
+.bkrestore > * + * { margin-top: 8px; }
+.bkrestore summary, .kdet summary { font-weight: 900; cursor: pointer; padding-block: 4px; }
+.bkrestore label { display: block; }
+#bkText { font: inherit; font-size: .85rem; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; }
+#bkFile { max-width: 100%; }
+.calnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calnav b { font-size: 1.2rem; font-weight: 900; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal .dow { text-align: center; font-size: .75rem; font-weight: 900; color: var(--muted); }
+.cday { aspect-ratio: 1; max-width: 100%; border-radius: 12px; background: var(--bg); border: 2px solid var(--line); display: grid; grid-template-rows: auto 1fr; justify-items: center; padding-top: 1px; min-width: 0; }
+.cday .dn { font-family: var(--font-num); font-size: .72rem; color: var(--muted); line-height: 1.2; }
+.cday .mk { font-size: 1.15rem; font-weight: 900; line-height: 1; align-self: center; }
+.cday.done { background: var(--berry-soft); border-color: var(--berry); }
+.cday.done .mk { color: var(--berry); }
+.cday.all { background: color-mix(in srgb, var(--sun) 28%, var(--paper)); border-color: var(--sun); }
+.cday.all .mk { color: var(--berry); }
+.cday.today { outline: 3px solid var(--leaf); outline-offset: -1px; }
+.cday.blank { background: none; border: 0; }
+.trophies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.trophy { background: var(--paper); border: 2px solid var(--line); border-radius: 16px; padding: 8px 4px; display: grid; justify-items: center; gap: 2px; text-align: center; min-width: 0; }
+.trophy .em { font-size: 2rem; line-height: 1.1; }
+.trophy small { font-size: .7rem; font-weight: 700; color: var(--muted); line-height: 1.3; }
+.trophy.have { border-color: var(--sun); }
+.trophy.no .em { filter: grayscale(1); opacity: .3; }
+
+#voiceWarn { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 45; background: var(--ink); color: var(--bg); border-radius: 16px; padding: 12px 16px; font-weight: 700; font-size: .9rem; text-align: center; max-width: 548px; margin: 0 auto; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.room.garden { background: linear-gradient(#bfe8ff, #e9f7ff 70%, #dff3d4); }
+.gbox.over { border-style: solid; background: color-mix(in srgb, var(--leaf) 35%, var(--paper)); transform: scale(1.03); }
+.gbox { transition: transform .12s, background .12s; border: 3px dashed var(--leaf); border-radius: 16px; padding: 12px; text-align: center; font-weight: 900; background: var(--ok-soft); }
+.item.buy { border-color: var(--sun); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun) 45%, transparent); animation: buyglow 1.6s ease-in-out infinite; }
+@keyframes buyglow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 25%, transparent); } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME -->
+  <section class="screen" id="scrHome">
+    <div class="brand"><h1>ひらがな<span>ハウス</span></h1><small>はじめての ひらがな <span id="cloudBadge" class="cloud"></span> <span id="voiceBadge" class="cloud"></span></small></div>
+    <div class="hero">
+      <button class="owlbtn" id="btnOwl" aria-label="ふくろうの ふくちゃん">
+        <svg class="owl" viewBox="0 0 120 120" aria-hidden="true">
+          <path class="ob" d="M26 34 L30 10 L48 26Z M94 34 L90 10 L72 26Z"/>
+          <path class="ob" d="M18 62 C18 32 38 20 60 20 C82 20 102 32 102 62 C102 94 84 110 60 110 C36 110 18 94 18 62Z"/>
+          <ellipse class="obelly" cx="60" cy="80" rx="27" ry="24"/>
+          <circle class="oew" cx="43" cy="52" r="15"/><circle class="oew" cx="77" cy="52" r="15"/>
+          <circle class="oe" cx="45" cy="53" r="7"/><circle class="oe" cx="75" cy="53" r="7"/>
+          <path class="ok" d="M53 64 L67 64 L60 75Z"/>
+          <circle class="oc" cx="29" cy="70" r="5"/><circle class="oc" cx="91" cy="70" r="5"/>
+        </svg>
+      </button>
+      <button class="bubble" id="mascotLine">ひらがなで あそぼう!</button>
+      <div class="chips">
+        <span class="chip">🔥 れんぞく <span class="num" id="chipStreak">0</span>にち</span>
+        <span class="chip">🍓 <span class="num" id="chipFruit">0</span></span>
+        <span class="chip">🌸 おぼえた <span class="num" id="chipGot">0</span> / <span class="num">46</span></span>
+      </div>
+    </div>
+    <button class="start" id="btnStart">
+      <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5Z"/></svg></span>
+      <b>おけいこ スタート</b>
+      <span class="sub" id="startSub"></span>
+    </button>
+    <div class="mission" id="missionCard"></div>
+    <button class="housecard" id="btnHouse">
+      <span class="row2"><span>わたしの おへや</span><small id="houseSub"></small></span>
+      <span class="room" id="housePreview"></span>
+    </button>
+    <div class="navrow">
+      <button class="navbtn" id="btnBoard"><span class="ic kana">あ</span>ひらがな ひょう<small><span class="num" id="navGot">0</span>こ おぼえた</small></button>
+      <button class="navbtn" id="btnCalendar"><span class="ic">📅</span>カレンダー<small>トロフィー</small></button>
+      <button class="navbtn" id="btnParents"><span class="ic">👪</span>おうちの かたへ<small>せってい・きろく</small></button>
+    </div>
+    <p class="credit">こえ: VOICEVOX:ずんだもん</p>
+  </section>
+
+  <!-- LESSON -->
+  <section class="screen" id="scrQuiz" hidden>
+    <div class="qtop">
+      <button class="iconbtn" id="btnQuit" aria-label="やめる">×</button>
+      <div class="dots" id="dots"></div>
+      <button class="iconbtn" id="btnReplay" aria-label="もういちど きく">🔊</button>
+    </div>
+    <div class="qcard" id="qcard">
+      <p class="qprompt" id="qPrompt"></p>
+      <div id="stage"></div>
+      <p class="combo" id="combo"></p>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div id="actions"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="scrResult" hidden>
+    <div class="res">
+      <div class="resem">🎉</div>
+      <h2 id="resMsg">できたね!</h2>
+      <p class="res-score" id="resScore"></p>
+      <div id="resLetters" style="display:grid;gap:8px;justify-items:center;width:100%"></div>
+      <div id="resGains" style="width:100%"></div>
+    </div>
+    <div class="resbtns">
+      <button class="bigbtn sun" id="btnSeeHouse" hidden>おへやを みにいく</button>
+      <button class="bigbtn" id="btnAgain">もういちど おけいこ</button>
+      <button class="bigbtn alt" id="btnHome">ホームに もどる</button>
+    </div>
+  </section>
+
+  <!-- MY ROOM -->
+  <section class="screen" id="scrHouse" hidden>
+    <div class="pagehead"><button class="iconbtn back" aria-label="もどる">←</button><h2 id="houseTitle">わたしの おへや</h2></div>
+    <div class="tabs" id="areaBar" hidden><button class="tab on" data-area="room">🏠 おへや</button><button class="tab" data-area="garden">🌷 おにわ</button></div>
+    <div class="room" id="roomWrap"></div>
+    <div class="gbox" id="gBox" hidden>📦 はこ(はなを ここに ひっぱると しまえるよ)</div>
+    <div class="roombar"><button class="bigbtn alt" id="btnArrange">もようがえ</button><span class="fruit">🍓 <span id="fruitNow">0</span></span></div>
+    <p class="note" id="arrangeHint" style="margin:0" hidden>かぐを ゆびで ひっぱると うごくよ。ちょんと おすと むきが かわるよ。おわったら「できた!」を おしてね。</p>
+    <div class="lvbox">
+      <div class="lvtop"><b id="lvLabel">おへや レベル <span class="num">1</span></b><span id="houseName"></span></div>
+      <div class="lvbar"><i id="houseBar"></i></div>
+      <small id="houseNext"></small>
+    </div>
+    <div class="tabs" id="shopTabs">
+      <button class="tab on" data-tab="furn">かぐ・どうぶつ</button>
+      <button class="tab" data-tab="deco">かべ・ゆか</button>
+    </div>
+    <p class="note" style="margin:0">まいにち おけいこすると おへやが ひろく なって、かえる ものが ふえるよ。かう ときは 2かい おしてね。もっている ものは おすと しまったり だしたり できるよ。</p>
+    <div class="shop" id="shop"></div>
+  </section>
+
+  <!-- BOARD -->
+  <section class="screen" id="scrBoard" hidden>
+    <div class="pagehead"><button class="iconbtn back" aria-label="もどる">←</button><h2>ひらがな ひょう</h2></div>
+    <button class="bprev" id="bPrev"></button>
+    <p class="legend"><span><i></i>まだ</span><span><i class="l"></i>れんしゅう ちゅう</span><span><i class="g"></i>おぼえた!</span></p>
+    <div class="board" id="board"></div>
+    <p class="note" style="margin:0">もじを おすと よみかたが きこえるよ。ちがう ひにも せいかい できた もじが「おぼえた」に なるよ。</p>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="screen" id="scrCalendar" hidden>
+    <div class="pagehead"><button class="iconbtn back" aria-label="もどる">←</button><h2>まいにち カレンダー</h2></div>
+    <div class="stats">
+      <div><span class="num" id="calStreak">0</span><small>いまの れんぞく</small></div>
+      <div><span class="num" id="calBest">0</span><small>さいこう れんぞく</small></div>
+      <div><span class="num" id="calDays">0</span><small>あわせた にちすう</small></div>
+    </div>
+    <div class="panel">
+      <div class="calnav"><button class="iconbtn" id="calPrev" aria-label="まえの つき">‹</button><b id="calTitle"></b><button class="iconbtn" id="calNext" aria-label="つぎの つき">›</button></div>
+      <div class="cal" id="cal"></div>
+      <p class="note">◎ おけいこ した ひ ・ ★ ミッションを ぜんぶ たっせい した ひ</p>
+    </div>
+    <h3 class="subhead">トロフィー</h3>
+    <div class="trophies" id="trophies"></div>
+  </section>
+
+  <!-- PARENTS -->
+  <section class="screen" id="scrParents" hidden>
+    <div class="pagehead"><button class="iconbtn back" aria-label="もどる">←</button><h2>おうちの かたへ</h2></div>
+    <div class="panel">
+      <h3>ひらがなの 習得状況</h3>
+      <div class="stats">
+        <div><span class="num" id="stMet">0</span><small>出会った文字</small></div>
+        <div><span class="num" id="stGot">0</span><small>覚えた文字</small></div>
+        <div><span class="num" id="stRate">-</span><small>1回目で正解</small></div>
+      </div>
+      <p class="note" id="weakLine"></p>
+      <details class="kdet" open>
+        <summary>文字ごとの記録</summary>
+        <div class="tblwrap"><table class="kt" id="kTable"></table></div>
+        <p class="note">●の数が習熟度(5つで「覚えた」)。下の数字は 正解/まちがい の回数。</p>
+      </details>
+    </div>
+    <div class="panel">
+      <h3>まいにちの きろく</h3>
+      <div class="stats">
+        <div><span class="num" id="stStreak">0</span><small>連続日数</small></div>
+        <div><span class="num" id="stBest">0</span><small>最高連続</small></div>
+        <div><span class="num" id="stDays">0</span><small>学習した日数</small></div>
+      </div>
+      <div class="tblwrap"><table class="prog" id="dayTable"></table></div>
+    </div>
+    <div class="panel">
+      <h3>データの ほぞん・バックアップ</h3>
+      <p class="note" id="cloudStatus"></p>
+      <p class="note" id="bkStatus"></p>
+      <p class="note" id="bkPersist" hidden></p>
+      <div class="bkbtns">
+        <button class="bigbtn" id="bkSave">バックアップを保存</button>
+        <button class="bigbtn alt" id="bkCopy">コードをコピー</button>
+      </div>
+      <p class="note" id="bkInfo"></p>
+      <details class="bkrestore">
+        <summary>バックアップから戻す</summary>
+        <label class="note" for="bkFile">保存したファイルを選ぶ</label>
+        <input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json">
+        <label class="note" for="bkText">または、コピーしたコードを貼り付け</label>
+        <textarea id="bkText" rows="3" placeholder="HIRA1: から始まる文字"></textarea>
+        <button class="bigbtn alt" id="bkLoad">このコードで戻す</button>
+        <p class="note" id="bkMsg"></p>
+      </details>
+      <p class="note" id="bkNote">記録はおけいこのたびにClaudeのサーバーへ自動で保存されます(保護者のClaudeアカウント専用の場所で、ほかの人には見えません)。念のため、ときどき「バックアップを保存」か「コードをコピー」をしておくと安心です。</p>
+      <p class="note" id="bkVer" hidden></p>
+    </div>
+    <div class="panel">
+      <h3>せってい</h3>
+      <div class="row"><label for="kidName">おなまえ</label><input type="text" id="kidName" maxlength="10" placeholder="れい: はな"></div>
+      <div class="row"><label for="optVoice">こえ</label><input type="checkbox" id="optVoice"></div>
+      <div class="row"><label for="optRate">こえの はやさ</label>
+        <select id="optRate"><option value="0.88">ゆっくり</option><option value="1">ふつう</option><option value="1.12">すこし はやい</option></select></div>
+      <div class="row"><span class="note" id="voiceInfo"></span><button class="smallbtn" id="btnVoiceTest">こえを ためす</button></div>
+      <div class="row"><label for="optTts">ずんだもんの こえが きこえない ときは、端末の よみあげを つかう</label><input type="checkbox" id="optTts"></div>
+      <div class="row"><span class="note">端末の よみあげの こえ</span><button class="smallbtn" id="btnTtsTest">よみあげを ためす</button></div>
+      <div class="row"><label for="optSound">こうかおん</label><input type="checkbox" id="optSound"></div>
+      <div class="row"><label for="optNew">1日に ふやす あたらしい もじ</label>
+        <select id="optNew"><option value="1">1もじ</option><option value="2">2もじ(おすすめ)</option><option value="3">3もじ</option></select></div>
+      <div class="row"><span class="note">きろく・おへやを すべて けします</span><button class="danger" id="btnReset">きろくを けす</button></div>
+    </div>
+    <div class="panel">
+      <h3>このアプリの考え方</h3>
+      <p class="note">【文字を読めなくても遊べる】問題はすべて音声で流れます(声: VOICEVOX:ずんだもん)。🔊ボタンでいつでも聞き直せます。iPhoneがマナーモードだと音が出ないことがあります。声が出ないときは、問題の上の小さな文字を読んであげてください。</p>
+      <p class="note">【少しずつ覚える】新しい文字は1回のおけいこで最大2文字、1日に設定した数まで。まだ定着していない文字が3つ以上あるうちは新しい文字を出さず、復習を優先します。「あいうえお」の順に進みます。</p>
+      <p class="note">【文字は必ず「もの」と一緒に】文字だけを覚えさせるのではなく、「ありの、あ」のように身近なものの絵と名前に結びつけます。①🐜の絵と「あり」から「あ」に出会う → ②「ありの あ は どれ?」と聞かれ、絵つきの文字カードから選ぶ(絵を手がかりに必ず正解できる) → ③カードの絵がうすくなる → ④問題の絵だけを手がかりに文字を選ぶ → ⑤音だけで選ぶ・文字を見て絵を選ぶ(=読めている)。慣れるにつれて手がかりの絵を少しずつ外していき、形が似た文字(さ・ち、ね・れ・わ など)も混ぜて見分ける練習をします。</p>
+      <p class="note">【忘れにくくする】習熟度3までは同じ日に上がりますが、4と5は「別の日に正解したとき」だけ上がります。最短でも3日にわたって正解した文字が「覚えた」になります。まちがえると習熟度が1つ下がり、その文字はおけいこの最後にもう一度出ます。</p>
+      <p class="note">【まちがえても叱らない】まちがえると正しい文字が光り、その文字を押して先に進みます(失敗のまま終わらせない「誤りなし学習」)。覚えた文字が増えると「いぬ」「ねこ」などの言葉づくりも出てきます。</p>
+      <p class="note">【ごほうび】正解1問🍓1、新しい文字🍓3、言葉づくり🍓3、おけいこ完了(その日1回目🍓10、2回目から🍓5)、その日はじめて🍓15、文字を覚えるたび🍓10。日替わりミッション(毎日3つ)は1つ🍓5、全部で🍓10のボーナス。おけいこ完了は、その日1回目が🍓10(2回目から5)、その日はじめては🍓15なので、1回でも最低🍓30もらえます。おへやは学習した日数で5×5から10×10まで広くなり(2・4・7・10・14・20・30・45・60日目)、窓やドアが増えます。7日目におにわが開き(6×6、20日目に7×7、30日目に8×8)、花を何本でも買って植えたり、いちごのたねを育てたり(学習した日に合わせて育ちます)、あそび道具やどうぶつを置けます。🍓15〜30のお手頃な品物は毎日1つ買える設計です。覚えた文字が10・25・46になるとプレゼントの家具がもらえます。</p>
+    </div>
+  </section>
+</div>
+<div id="pop" aria-hidden="true"></div>
+<div id="voiceWarn" role="status" hidden>🔇 こえが でません。おうちの かたへ →「こえを ためす」で しらべられます</div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+document.documentElement.lang = 'ja';
+const $ = s => document.querySelector(s);
+const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[R(0, a.length - 1)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- letters ---------- */
+// Each letter is met through a word a 3-year-old knows, with a picture. を and ん have no word that starts with them.
+const KANA = [
+  ['あ', 'あり', '🐜'], ['い', 'いぬ', '🐶'], ['う', 'うさぎ', '🐰'], ['え', 'えんぴつ', '✏️'], ['お', 'おにぎり', '🍙'],
+  ['か', 'かに', '🦀'], ['き', 'きりん', '🦒'], ['く', 'くま', '🐻'], ['け', 'けむし', '🐛'], ['こ', 'こおり', '🧊'],
+  ['さ', 'さかな', '🐟'], ['し', 'しまうま', '🦓'], ['す', 'すいか', '🍉'], ['せ', 'せっけん', '🧼'], ['そ', 'そり', '🛷'],
+  ['た', 'たまご', '🥚'], ['ち', 'ちきゅう', '🌏'], ['つ', 'つき', '🌙'], ['て', 'て', '✋'], ['と', 'とけい', '⏰'],
+  ['な', 'なす', '🍆'], ['に', 'にんじん', '🥕'], ['ぬ', 'ぬいぐるみ', '🧸'], ['ね', 'ねこ', '🐱'], ['の', 'のこぎり', '🪚'],
+  ['は', 'はな', '🌷'], ['ひ', 'ひよこ', '🐤'], ['ふ', 'ふね', '🚢'], ['へ', 'へび', '🐍'], ['ほ', 'ほし', '⭐'],
+  ['ま', 'まど', '🪟'], ['み', 'みかん', '🍊'], ['む', 'むし', '🐞'], ['め', 'めがね', '👓'], ['も', 'もも', '🍑'],
+  ['や', 'やま', '⛰️'], ['ゆ', 'ゆきだるま', '⛄'], ['よ', 'ようふく', '👕'],
+  ['ら', 'らいおん', '🦁'], ['り', 'りんご', '🍎'], ['る', 'るびー', '💎'], ['れ', 'れもん', '🍋'], ['ろ', 'ろけっと', '🚀'],
+  ['わ', 'わに', '🐊'], ['を', 'えを かく', '🎨'], ['ん', 'ぱん', '🍞'],
+];
+const K = {};
+KANA.forEach(([k, w, em], i) => { K[k] = { k, w, em, i }; });
+const ORDER = KANA.map(x => x[0]);
+const NOSTART = new Set(['を', 'ん']);
+const ROWS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や_ゆ_よ', 'らりるれろ', 'わ___を', 'ん____']
+  .map(s => [...s].map(c => c === '_' ? '' : c));
+// Letters that look alike. Beginners never get them side by side; later they are mixed in on purpose.
+const CONF = {};
+['さちき', 'ねれわ', 'ぬめあ', 'あお', 'はほけま', 'るろ', 'いりこ', 'うつら', 'くへ', 'たなに', 'すむ', 'そて', 'ゆよ', 'しつ', 'やか'].forEach(g =>
+  [...g].forEach(a => { CONF[a] = CONF[a] || new Set(); [...g].forEach(b => { if (a !== b) CONF[a].add(b); }); }));
+// Words to build from letters (no dakuten: those come later).
+const WORDS = [['いぬ', '🐶'], ['ねこ', '🐱'], ['くま', '🐻'], ['かに', '🦀'], ['あり', '🐜'], ['いか', '🦑'], ['うし', '🐮'], ['かさ', '☂️'],
+  ['さる', '🐵'], ['たこ', '🐙'], ['とり', '🐦'], ['はな', '🌷'], ['ほし', '⭐'], ['もも', '🍑'], ['なす', '🍆'], ['つき', '🌙'], ['へび', '🐍'],
+  ['ふね', '🚢'], ['わに', '🐊'], ['かめ', '🐢'], ['くつ', '👟'], ['いえ', '🏠'], ['あし', '🦶'], ['かお', '😊'], ['みみ', '👂'], ['しか', '🦌'],
+  ['くも', '☁️'], ['ゆき', '❄️'], ['やま', '⛰️'], ['うみ', '🌊'], ['あめ', '☔'], ['めがね', '👓'], ['みかん', '🍊'], ['すいか', '🍉'],
+  ['さかな', '🐟'], ['きりん', '🦒'], ['ひよこ', '🐤'], ['れもん', '🍋']];
+
+/* ---------- saved data ---------- */
+const STORE = 'hiragana-house-v1';
+const RATES = [0.88, 1, 1.12];
+const fresh = () => ({ ver: 3, letters: {}, solved: 0, correct: 0, sound: true, voice: true, rate: 1, newPerDay: 2, name: '',
+  fruit: 0, days: {}, items: [], badges: [], bestStreak: 0, savedAt: 0, lastBackup: 0, note: '',
+  room: { wall: 'cream', floor: 'wood', iso: {}, stored: [] },
+  garden: { iso: {}, plants: [], boxed: {}, seq: 0 } });
+function migrate(o) {
+  const d = { ...fresh(), ...o };
+  d.room = { ...fresh().room, ...(o.room || {}) };
+  d.room.iso = { ...(d.room.iso || {}) };
+  d.garden = { ...fresh().garden, ...(o.garden || {}) };
+  d.garden.iso = { ...(d.garden.iso || {}) }; d.garden.plants = [...(d.garden.plants || [])]; d.garden.boxed = { ...(d.garden.boxed || {}) };
+  delete d.room.pos;
+  d.letters = { ...(o.letters || {}) };
+  if (!RATES.includes(d.rate)) d.rate = 1;
+  d.ver = 3;
+  return d;
+}
+let D = fresh();
+try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) D = migrate(s); } catch (e) {}
+// Second copy in IndexedDB: if one store is wiped, the other brings the data back on next launch.
+const idb = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise(res => {
+    try { const r = indexedDB.open('hiraganahouse', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
+    catch (e) { res(null); }
+  }));
+  return {
+    get: k => open().then(db => db && new Promise(res => {
+      try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); }
+    })),
+    set: (k, v) => open().then(db => { if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }),
+  };
+})();
+function storeLocal() {
+  const s = JSON.stringify(D);
+  try { localStorage.setItem(STORE, s); } catch (e) {}
+  idb.set(STORE, s);
+}
+function save() { D.savedAt = Date.now(); storeLocal(); cloudSave(); }
+const hasProgress = x => !!x && (x.solved > 0 || Object.keys(x.letters || {}).length > 0);
+
+const lvOf = k => (D.letters[k] && D.letters[k].lv) || 0;
+const met = () => ORDER.filter(k => lvOf(k) >= 1);
+const gotCount = () => ORDER.filter(k => D.letters[k] && D.letters[k].m).length;
+const dotsOf = lv => '●'.repeat(Math.min(lv, 5)) + '○'.repeat(5 - Math.min(lv, 5));
+// Mastery 0–5. Up to 3 it rises on any correct answer; 4 and 5 only on a different day, so "おぼえた" means right on at least three days.
+function gradeLetter(k, ok) {
+  const L = D.letters[k] || (D.letters[k] = { lv: 1, ok: 0, ng: 0, up: '', intro: todayKey(), m: false });
+  const tk = todayKey();
+  if (ok) {
+    L.ok++;
+    if (L.lv < 3) { L.lv++; if (L.lv === 3) L.up = tk; }
+    else if (L.lv < 5 && L.up !== tk) { L.lv++; L.up = tk; }
+    if (L.lv >= 5 && !L.m) { L.m = true; return true; }
+  } else { L.ng++; L.lv = Math.max(1, L.lv - 1); }
+  return false;
+}
+const wordsAvail = () => WORDS.filter(([w]) => [...w].every(c => lvOf(c) >= 3));
+
+/* ---------- sound effects ---------- */
+let AC = null;
+function audio() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) {}
+  return AC;
+}
+// iPhone keeps Web Audio silent in silent mode unless the page asks for media playback.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+// The voice plays through one <audio> element (it also sounds in silent mode). Browsers let it play only after a tap,
+// so every tap also wakes Web Audio; speech that starts from a tap reaches play() before any await.
+const SILENCE = 'data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YcgAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='; // a few milliseconds of silence, to unlock the voice element
+const VA = new Audio();
+VA.preload = 'auto'; VA.setAttribute('playsinline', '');
+// The first tap also plays one clip, muted, on the voice element: after that the phone lets it play without a tap,
+// so speech that has to wait for a file can still start.
+function unlockAudio() {
+  const ac = audio();
+  if (ac && !ac._unlocked) { try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); ac._unlocked = true; } catch (e) {} }
+  if (VA.unlocked || !VA.paused || !VOICE.ready || !VOICE.idx['k:あ']) return;
+  try {
+    VA.muted = true; VA.src = SILENCE; const mine = VA.src;
+    const p = VA.play();
+    if (p) p.then(() => { VA.unlocked = true; if (VA.src === mine) { VA.pause(); VA.muted = false; } }, () => { VA.muted = false; });
+  } catch (e) { VA.muted = false; }
+}
+['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlockAudio, true));
+function tone(f, t, d, type = 'sine', v = .16) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05);
+}
+function sfx(kind) {
+  if (!D.sound || !audio()) return;
+  try {
+    const t = AC.currentTime;
+    if (kind === 'ok') { tone(880, t, .12); tone(1320, t + .1, .2); }
+    else if (kind === 'ng') tone(392, t, .22, 'triangle', .08);
+    else if (kind === 'fan') [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .12, .3, 'triangle'));
+    else if (kind === 'tap') tone(620, t, .05, 'sine', .05);
+    else if (kind === 'pop') { tone(660, t, .08); tone(990, t + .07, .12); }
+  } catch (e) {}
+}
+
+/* ---------- voice: recorded clips (VOICEVOX:ずんだもん), device speech as fallback ---------- */
+// Every spoken line is a sequence of clip ids. voice.json maps each id to its byte range in one of the voice-N.mp3 bundles.
+const PHRASES = {
+  new: 'あたらしい もじだよ', read: 'この もじで はじまるのは、どれかな?',
+  ok0: 'せいかい!', ok1: 'すごい!', ok2: 'やったね!', ok3: 'じょうず!', ok4: 'ばっちり!', soso: 'そうそう!',
+  korewa: 'これは、', tsugi: 'つぎは、', dekita: 'できたね!',
+  res0: 'できたね!', res1: 'よく がんばったね!', res2: 'すごい すごい!', res3: 'おぼえた もじが ふえたよ!',
+  fruit: 'いちごを たくさん もらったよ!', grew: 'おへやが ひろく なったよ!', gift: 'プレゼントが とどいたよ!',
+  buy2: 'もう いっかい おすと、かえるよ', bought: 'を、かったよ!', full: 'おへやが いっぱい だよ', cant: 'そこには おけないよ',
+  test: 'こんにちは! あ、い、う、え、お', h0: 'ひらがなで あそぼう!', h1: 'まちがえても だいじょうぶ。いっしょに おぼえよう',
+  h2: 'きょうは どんな もじに あえるかな?', h3: 'おへやに なにを かざろうかな?', hs: 'きょうも おけいこ しよう!',
+  niwa: 'おにわが できたよ!', toheya: 'おへや', toniwa: 'おにわ', gfull: 'おにわが いっぱいだから、しまって おいたよ', plant: 'たねを うえたよ', sprout: 'めが でたよ!', berry: 'いちごが できたよ!', kaeru: 'きょうの ごほうび、かえるよ!',
+  hm: 'きょうの ミッション、あと すこし!', hc: 'ミッション ぜんぶ クリア! また あしたね', mdone: 'ミッション たっせい!',
+};
+// Every letter is always spoken together with its picture word: "ありの、あ".
+function clipText(id) {
+  const c = id.indexOf(':'), t = id.slice(0, c), v = id.slice(c + 1), k = K[v];
+  if (t === 'k') return v;
+  if (t === 'i') return `${v}。 ${k.w}の、${v}。`;
+  if (t === 'f') return `${k.w}の、${v}、は どれかな?`;
+  if (t === 'x') return `${k.w}の、${v}`;
+  if (t === 'h') return `${k.w}の、${v}、は こっちだよ`;
+  if (t === 'l') return `${v}、を さがしてね`;
+  if (t === 'r') return `${v}で はじまるのは、${k.w}、だよ`;
+  if (t === 'w') return v;
+  if (t === 'm') return `${v}、を つくってね`;
+  if (t === 'p') return PHRASES[v] || '';
+  if (t === 'ms') return (MISSIONS[v] || {}).text || '';
+  if (t === 'n') return (SHOP.find(s => s.id === v) || DECO.find(s => s.id === v) || {}).name || '';
+  return '';
+}
+// The full list of clips; the recording script (tools/gen.mjs) reads it from here.
+// How a clip is recorded when the lone letter must stand out: a list of parts, where '@x' is the letter said by itself
+// (slower and louder, with a clear pause on each side) so "いぬの、い" is not heard as "いぬの胃". Particles after the
+// letter are written as they sound (は → わ, を → お), since each part is recorded on its own. null = record clipText as is.
+function clipScript(id) {
+  const c = id.indexOf(':'), t = id.slice(0, c), v = id.slice(c + 1), k = K[v];
+  if (t === 'k') return ['@' + v];
+  if (t === 'i') return ['@' + v, `${k.w}の`, '@' + v];
+  if (t === 'f') return [`${k.w}の`, '@' + v, 'わ、どれかな?'];
+  if (t === 'x') return [`${k.w}の`, '@' + v];
+  if (t === 'h') return [`${k.w}の`, '@' + v, 'わ、こっちだよ'];
+  if (t === 'l') return ['@' + v, 'お、さがしてね'];
+  if (t === 'r') return ['@' + v, `で はじまるのは、${k.w}、だよ`];
+  return null;
+}
+function allClips() {
+  const ids = [];
+  ORDER.forEach(k => { ids.push('k:' + k, 'i:' + k, 'f:' + k, 'x:' + k, 'h:' + k, 'l:' + k); if (!NOSTART.has(k)) ids.push('r:' + k); });
+  new Set([...KANA.map(x => x[1]), ...WORDS.map(x => x[0])]).forEach(w => ids.push('w:' + w));
+  WORDS.forEach(([w]) => ids.push('m:' + w));
+  Object.keys(PHRASES).forEach(p => ids.push('p:' + p));
+  Object.keys(MISSIONS).forEach(m => ids.push('ms:' + m));
+  SHOP.forEach(s => ids.push('n:' + s.id)); DECO.forEach(s => ids.push('n:' + s.id));
+  return ids.map(id => [id, clipText(id), clipScript(id)]);
+}
+// A published artifact may hold at most 512 files, so the ~550 clips sit back to back in a few bundle files (voice-N.mp3).
+// voice.json: id → [bundle file, seconds, start byte, end byte]; each clip is a complete mp3 of its own, so its byte slice plays by itself.
+// A bundle is fetched once; a clip is a slice of it, played from a blob URL on the <audio> element, or decoded with Web Audio.
+// The way that works is remembered; device speech is the last resort.
+const METHODS = ['blob', 'webaudio'];
+const VOICE = { idx: null, ready: false, failed: false, loading: null, mode: '', fails: {}, last: '', log: [], src: null, bufs: {}, blobs: {}, bundles: {} };
+const note = s => { VOICE.log.push(s); if (VOICE.log.length > 4) VOICE.log.shift(); };
+function loadVoice() {
+  VOICE.loading = fetch('voice.json').then(r => { if (!r.ok) throw new Error('voice.json ' + r.status); return r.json(); })
+    .then(j => { VOICE.idx = j; VOICE.ready = true; prefetch(COMMON()); }, e => { VOICE.failed = true; note('load ' + (e && e.message)); })
+    .finally(voiceInfo);
+}
+const fileOf = id => VOICE.idx[id][0], secOf = id => VOICE.idx[id][1];
+const bundleBuf = f => VOICE.bundles[f] || (VOICE.bundles[f] = fetch(f).then(r => { if (!r.ok) throw new Error('bundle ' + r.status); return r.arrayBuffer(); }).catch(e => { delete VOICE.bundles[f]; throw e; }));
+const fetchClip = id => bundleBuf(fileOf(id)).then(buf => buf.slice(VOICE.idx[id][2], VOICE.idx[id][3]));
+function playURL(url, sec) {
+  return new Promise(res => {
+    let done = false, started = false, t0 = 0, t1 = 0;
+    const fin = ok => { if (done) return; done = true; clearTimeout(t0); clearTimeout(t1); VA.onplaying = VA.onended = VA.onerror = null; res(ok); };
+    const go = () => { if (started) return; started = true; clearTimeout(t0); t1 = setTimeout(() => fin(true), sec / D.rate * 1000 + 700); };
+    VA.onplaying = go; VA.onended = () => fin(started);
+    VA.onerror = () => { note('audio ' + (VA.error && VA.error.code)); fin(false); };
+    t0 = setTimeout(() => { note('no-start'); try { VA.pause(); } catch (e) {} fin(false); }, 2000);
+    try {
+      VA.muted = false; VA.defaultPlaybackRate = D.rate; VA.src = url; VA.playbackRate = D.rate;
+      const p = VA.play();
+      if (p) p.then(go, err => { note('play ' + (err && err.name)); fin(false); });
+    } catch (err) { note('play ' + (err && err.name)); fin(false); }
+  });
+}
+// Clips are fetched ahead into memory, so playing one needs no network wait. ready[id] holds a finished blob URL.
+VOICE.ready_ = {};
+function blobOf(id) {
+  if (!VOICE.blobs[id]) VOICE.blobs[id] = fetchClip(id).then(b => (VOICE.ready_[id] = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))), e => { note('fetch ' + e.message); return null; });
+  return VOICE.blobs[id];
+}
+let fetchQ = [], fetching = 0;
+function prefetch(ids) {
+  if (!VOICE.ready) return;
+  ids.forEach(id => { if (id && VOICE.idx[id] && !VOICE.blobs[id] && !fetchQ.includes(id)) fetchQ.push(id); });
+  while (fetching < 4 && fetchQ.length) { fetching++; blobOf(fetchQ.shift()).finally(() => { fetching--; prefetch([]); }); }
+}
+// Lines heard everywhere: praise, feedback words, home lines, and every met letter with its word.
+const COMMON = () => [...Object.keys(PHRASES).map(p => 'p:' + p), ...[...met(), ...plannedNew()].flatMap(k => ['x:' + k, 'f:' + k, 'k:' + k])];
+// A clip already in memory plays from there; otherwise it waits for its bundle (the first tap has unlocked the audio element, so a later play() is allowed).
+async function playBlob(id) {
+  const url = VOICE.ready_[id] || await blobOf(id);
+  return url ? playURL(url, secOf(id)) : false;
+}
+async function playBuf(id, my) {
+  const ac = audio(); if (!ac) { note('no webaudio'); return false; }
+  if (!VOICE.bufs[id]) VOICE.bufs[id] = fetchClip(id).then(b => new Promise(r => ac.decodeAudioData(b, r, () => r(null))), () => null);
+  const buf = await VOICE.bufs[id];
+  if (!buf || my !== sayToken) return false;
+  if (ac.state !== 'running') { note('webaudio ' + ac.state); return false; }
+  return new Promise(res => {
+    try {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = D.rate; s.connect(ac.destination);
+      s.onended = () => res(true); VOICE.src = s; s.start();
+      setTimeout(() => res(true), buf.duration / D.rate * 1000 + 400);
+    } catch (e) { note('webaudio ' + e.name); res(false); }
+  });
+}
+const playWith = (m, id, my) => m === 'blob' ? playBlob(id) : playBuf(id, my);
+const tts = { ok: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window, voice: null };
+function loadVoices() {
+  try { const vs = speechSynthesis.getVoices().filter(v => /^ja([-_]|$)/i.test(v.lang)); tts.voice = vs.find(v => /kyoko|o-ren|nanami/i.test(v.name)) || vs[0] || null; } catch (e) {}
+}
+if (tts.ok) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {} }
+function ttsSay(text) {
+  if (!tts.ok || !text) { note('no speech'); return Promise.resolve(false); }
+  return new Promise(res => {
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP'; if (tts.voice) u.voice = tts.voice; u.rate = .9 * D.rate; u.pitch = 1.1;
+      let done = false; const fin = () => { if (!done) { done = true; res(true); } };
+      u.onend = fin; u.onerror = fin; setTimeout(fin, 1800 + text.length * 230);
+      speechSynthesis.speak(u); VOICE.last = 'tts';
+    } catch (e) { res(false); }
+  });
+}
+const voiceOn = () => D.voice && (VOICE.ready || tts.ok);
+function hush() {
+  try { if (!VA.paused) VA.pause(); } catch (e) {}
+  try { if (VOICE.src) VOICE.src.stop(); } catch (e) {}
+  VOICE.src = null;
+  try { if (tts.ok) speechSynthesis.cancel(); } catch (e) {}
+}
+let sayToken = 0, warnTimer = 0;
+function warnSilent() {
+  const el = $('#voiceWarn'); el.hidden = false;
+  if (!warnSilent.kept) { warnSilent.kept = true; setTimeout(() => { voiceInfo(); keepDiag('silent'); }, 0); }
+  clearTimeout(warnTimer); warnTimer = setTimeout(() => { el.hidden = true; }, 5000);
+}
+async function say(ids) {
+  ids = [].concat(ids).filter(Boolean);
+  const my = ++sayToken;
+  hush();
+  if (!D.voice || !ids.length) return;
+  if (!VOICE.ready && !VOICE.failed && VOICE.loading) { await Promise.race([VOICE.loading, wait(5000)]); if (my !== sayToken) return; }
+  const spk = $('.speaker'); spk?.classList.add('talk');
+  for (let n = 0; n < ids.length; n++) {
+    if (my !== sayToken) return;
+    const id = ids[n];
+    let ok = false;
+    if (VOICE.ready && VOICE.idx[id] && !D.ttsOnly) {
+      const order = [VOICE.mode, ...METHODS].filter((m, i, a) => m && a.indexOf(m) === i && (VOICE.fails[m] || 0) < 2);
+      for (const m of order) {
+        ok = await playWith(m, id, my);
+        if (my !== sayToken) return;
+        if (ok) { VOICE.mode = m; VOICE.fails[m] = 0; VOICE.last = m; break; }
+        VOICE.fails[m] = (VOICE.fails[m] || 0) + 1;
+      }
+    }
+    if (!ok) { ok = await ttsSay(clipText(id)); if (!ok) warnSilent(); }
+    if (n < ids.length - 1) await wait(30);
+  }
+  if (my === sayToken) spk?.classList.remove('talk');
+  voiceInfo();
+}
+
+/* ---------- daily habit: days, streak, missions, trophies ---------- */
+const dkey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayKey = () => dkey(new Date());
+const EMPTY_DAY = { sets: 0, correct: 0, solved: 0, maxCombo: 0, words: 0, board: false, newL: [], got: [], done: [], all: false, ms: [] };
+const dayOf = k => D.days[k] || EMPTY_DAY;
+function today() {
+  const k = todayKey();
+  if (!D.days[k]) D.days[k] = { ...JSON.parse(JSON.stringify(EMPTY_DAY)), ms: chooseMissions(k) };
+  return D.days[k];
+}
+const studied = k => { const d = D.days[k]; return !!d && d.sets > 0; };
+function streak() {
+  const d = new Date();
+  if (!studied(dkey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (studied(dkey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const totalDays = () => Object.keys(D.days).filter(studied).length;
+function seeded(str) {
+  let h = 2166136261;
+  for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+const MISSIONS = {
+  set1: { em: '📖', text: 'おけいこを 1かい する', ok: d => d.sets >= 1 },
+  set2: { em: '📚', text: 'おけいこを 2かい する', ok: d => d.sets >= 2 },
+  combo5: { em: '🔥', text: '5かい つづけて せいかい', ok: d => d.maxCombo >= 5 },
+  c10: { em: '⭕', text: '10もん せいかい する', ok: d => d.correct >= 10 },
+  board: { em: '🔤', text: 'ひらがな ひょうを みる', ok: d => d.board },
+  new1: { em: '✨', text: 'あたらしい もじに あう', ok: d => d.newL.length >= 1 },
+  word1: { em: '🧩', text: 'ことばを 1つ つくる', ok: d => d.words >= 1 },
+};
+// Chosen once when the day starts and kept in the day record, so they do not change during the day.
+function chooseMissions(k) {
+  const rnd = seeded(k), pool = ['set2', 'combo5', 'c10', 'board'];
+  if (ORDER.some(c => lvOf(c) === 0)) pool.push('new1');
+  if (wordsAvail().length) pool.push('word1');
+  const a = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+  const b = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+  return ['set1', a, b];
+}
+function sweepMissions(d, gains) {
+  d.ms.forEach(id => {
+    const m = MISSIONS[id];
+    if (m && !d.done.includes(id) && m.ok(d)) { d.done.push(id); gains.push([`ミッション「${m.text}」`, 5]); }
+  });
+  if (!d.all && d.done.length >= 3) { d.all = true; gains.push(['ミッション ぜんぶ たっせい!', 10]); }
+}
+const BADGES = [
+  { id: 's3', em: '🥉', name: '3にち れんぞく', pts: 20, ok: () => D.bestStreak >= 3 },
+  { id: 's7', em: '🥈', name: '7にち れんぞく', pts: 50, ok: () => D.bestStreak >= 7 },
+  { id: 's14', em: '🥇', name: '14にち れんぞく', pts: 100, ok: () => D.bestStreak >= 14 },
+  { id: 's30', em: '🏆', name: '30にち れんぞく', pts: 200, ok: () => D.bestStreak >= 30 },
+  { id: 'd10', em: '🌱', name: 'あわせて 10にち', pts: 30, ok: () => totalDays() >= 10 },
+  { id: 'd30', em: '🌿', name: 'あわせて 30にち', pts: 60, ok: () => totalDays() >= 30 },
+  { id: 'd50', em: '🌳', name: 'あわせて 50にち', pts: 100, ok: () => totalDays() >= 50 },
+  { id: 'd100', em: '👑', name: 'あわせて 100にち', pts: 300, ok: () => totalDays() >= 100 },
+  { id: 'g5', em: '🌸', name: '5もじ おぼえた', pts: 20, ok: () => gotCount() >= 5 },
+  { id: 'g10', em: '🌼', name: '10もじ おぼえた', pts: 40, ok: () => gotCount() >= 10 },
+  { id: 'g25', em: '🌻', name: '25もじ おぼえた', pts: 80, ok: () => gotCount() >= 25 },
+  { id: 'g46', em: '🎓', name: 'ぜんぶ おぼえた', pts: 300, ok: () => gotCount() >= 46 },
+];
+// Records one finished lesson for today and returns the strawberries earned, line by line.
+function reward(r) {
+  const lvBefore = houseLv(totalDays());
+  const d = today(), first = d.sets === 0, gains = [], gifts = [];
+  d.sets++; d.correct += r.correct; d.solved += r.solved; d.maxCombo = Math.max(d.maxCombo, r.combo);
+  d.words += r.words; r.got.forEach(k => { if (!d.got.includes(k)) d.got.push(k); });
+  gains.push(['おけいこ できた', first ? 10 : 5]);
+  if (r.correct) gains.push([`せいかい ${r.correct}もん`, r.correct]);
+  if (r.newL.length) gains.push([`あたらしい もじ ${r.newL.length}こ`, r.newL.length * 3]);
+  if (r.words) gains.push([`ことば ${r.words}こ`, r.words * 3]);
+  if (r.got.length) gains.push([`おぼえた もじ ${r.got.length}こ`, r.got.length * 10]);
+  if (first) gains.push(['きょう はじめての おけいこ', 15]);
+  sweepMissions(d, gains);
+  D.bestStreak = Math.max(D.bestStreak, streak());
+  BADGES.forEach(b => { if (!D.badges.includes(b.id) && b.ok()) { D.badges.push(b.id); gains.push([`${b.em} トロフィー「${b.name}」`, b.pts]); } });
+  const gc = gotCount();
+  SHOP.filter(s => s.gift && gc >= s.gift && !D.items.includes(s.id)).forEach(s => { D.items.push(s.id); placeNew(s); gifts.push(s); });
+  const sum = gains.reduce((a, g) => a + g[1], 0);
+  D.fruit += sum; save();
+  const lvAfter = houseLv(totalDays());
+  return { gains, sum, gifts, grew: lvAfter > lvBefore ? lvAfter : 0, garden: lvBefore < 4 && lvAfter >= 4 };
+}
+const gainsHTML = r => (r.garden ? '<div class="grew">🌷 おにわが できたよ!</div>' : '') + (r.grew ? `<div class="grew">🏠 おへやが ひろく なった! レベル${r.grew}「${HOUSE_LV[r.grew - 1].name}」</div>` : '') +
+  r.gifts.map(g => `<div class="grew">🎁 プレゼント「${g.name}」を おへやに おいたよ!</div>`).join('') +
+  `<div class="gains"><div class="gtotal">🍓 <span class="num">+${r.sum}</span> こ ゲット!</div><ul>${r.gains.map(g => `<li><span>${g[0]}</span><b>+${g[1]}</b></li>`).join('')}</ul></div>`;
+
+/* ---------- my room: an isometric diorama ---------- */
+// The room grows with the number of days studied (never shrinks); strawberries buy what goes in it.
+const HOUSE_LV = [
+  { d: 0, name: 'ちいさな おへや', n: 5 },
+  { d: 2, name: 'まどが できた', n: 5 },
+  { d: 4, name: 'おへやが ひろく なった', n: 6 },
+  { d: 7, name: 'ドアが できた', n: 6 },
+  { d: 10, name: 'もっと ひろく なった', n: 7 },
+  { d: 14, name: 'まどが ふえた', n: 7 },
+  { d: 20, name: 'ひろい おへや', n: 8 },
+  { d: 30, name: 'おおきな まどが できた', n: 8 },
+  { d: 45, name: 'ガーランドで かざった', n: 9 },
+  { d: 60, name: 'ゆめの おへや', n: 10 },
+];
+const houseLv = days => HOUSE_LV.filter(l => days >= l.d).length;
+const roomLv = () => houseLv(totalDays());
+const roomN = () => HOUSE_LV[roomLv() - 1].n;
+// World units: one floor tile is 1×1; height 1 is ZH pixels. Screen x grows with (x − y), screen y with (x + y).
+const TW = 64, TH = 32, ZH = 34, WH = 2.6;
+const PX = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
+const pts = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+function tint(hex, f) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)));
+  return '#' + ((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1);
+}
+const C = { wood: '#cf9a62', dwood: '#8f5f3a', white: '#f6f2ea', pink: '#f39bb0', blue: '#6aa9dc', lblue: '#a6d3f2', green: '#78c07c',
+  yellow: '#f5c441', red: '#e2645c', gray: '#a9b1ba', black: '#43414d', orange: '#e58a5c', mint: '#8fd3c1' };
+const b = (x, y, z, w, d, h, c, op) => ['b', x, y, z, w, d, h, c, op];
+const e = (x, y, z, s, em) => ['e', x, y, z, s, em];
+const legs = (x0, y0, x1, y1, h, c, t = .08) => [b(x0, y0, 0, t, t, h, c), b(x1 - t, y0, 0, t, t, h, c), b(x0, y1 - t, 0, t, t, h, c), b(x1 - t, y1 - t, 0, t, t, h, c)];
+const pet = (em, s = .8) => [e(.5, .5, 0, s, em)];
+const books = () => [.12, .7, 1.24].flatMap((z, r) => [0, 1, 2, 3, 4].map(i =>
+  b(.08 + i * .172, .42, z, .14, .05, [.4, .34, .38, .3, .42][(i + r) % 5], [C.red, C.blue, C.yellow, C.green, C.pink][(i + r * 2) % 5])));
+// Floor items: w×d tiles and parts in tile units (b = box, e = emoji standing at a point). zone 'wall' hangs on a wall. flat items lie under others.
+const SHOP = [
+  { id: 'bed', name: 'ベッド', price: 20, lv: 1, w: 2, d: 2, parts: [b(0, 0, 0, 2, .15, 1.1, C.dwood), b(0, .15, 0, 2, 1.85, .35, C.wood), b(.06, .2, .35, 1.88, 1.74, .2, C.white), b(.4, .28, .55, 1.2, .42, .14, '#ffffff'), b(.06, .85, .55, 1.88, 1.09, .08, C.pink)] },
+  { id: 'chair', name: 'いす', price: 15, lv: 1, parts: [...legs(.2, .2, .8, .8, .45, C.dwood), b(.16, .16, .45, .68, .68, .1, C.wood), b(.16, .16, .55, .68, .1, .6, C.wood)] },
+  { id: 'table', name: 'つくえ', price: 25, lv: 1, w: 2, d: 1, parts: [...legs(.1, .1, 1.9, .9, .7, C.dwood), b(.04, .04, .7, 1.92, .92, .09, C.wood)] },
+  { id: 'bear', name: 'くまの ぬいぐるみ', price: 15, lv: 1, parts: pet('🧸', .75) },
+  { id: 'plant', name: 'うえきばち', price: 20, lv: 1, parts: [b(.3, .3, 0, .4, .4, .35, C.orange), e(.5, .5, .35, .85, '🌿')] },
+  { id: 'ball', name: 'ボール', price: 15, lv: 1, parts: pet('⚽', .45) },
+  { id: 'lamp', name: 'スタンドライト', price: 30, lv: 2, parts: [b(.32, .32, 0, .36, .36, .06, C.gray), b(.46, .46, .06, .08, .08, 1.15, C.gray), b(.25, .25, 1.21, .5, .5, .32, C.yellow)] },
+  { id: 'shelf', name: 'ほんだな', price: 30, lv: 2, parts: [b(0, 0, 0, 1, .42, 1.7, C.wood), ...books()] },
+  { id: 'picture', name: 'え', price: 30, lv: 2, zone: 'wall', w: 1, h: .8, z: 1.2, art: 'pic' },
+  { id: 'duck', name: 'あひる', price: 30, lv: 2, parts: pet('🦆', .6) },
+  { id: 'rug', name: 'ラグ', price: 30, lv: 3, w: 2, d: 2, flat: true, parts: [b(0, 0, 0, 2, 2, .03, '#f6b9c9'), b(.18, .18, .03, 1.64, 1.64, .005, '#fbd6df')] },
+  { id: 'sofa', name: 'ソファ', price: 60, lv: 3, w: 2, d: 1, parts: [b(0, 0, 0, 2, 1, .38, C.blue), b(0, 0, .38, 2, .28, .5, C.blue), b(0, .28, .38, .24, .72, .24, C.blue), b(1.76, .28, .38, .24, .72, .24, C.blue), b(.24, .28, .38, 1.52, .72, .1, C.lblue)] },
+  { id: 'tv', name: 'テレビ', price: 70, lv: 3, w: 2, d: 1, parts: [b(0, .1, 0, 2, .7, .45, C.dwood), b(.25, .3, .45, 1.5, .1, .9, C.black)] },
+  { id: 'clock', name: 'かけどけい', price: 30, lv: 3, zone: 'wall', w: 1, h: .8, z: 1.5, art: 'clock' },
+  { id: 'fish', name: 'すいそう', price: 60, lv: 3, parts: [b(.1, .1, 0, .8, .8, .5, C.dwood), b(.12, .12, .5, .76, .76, .5, '#a8dcf3', .8), e(.5, .6, .62, .4, '🐠')] },
+  { id: 'mirror', name: 'かがみ', price: 50, lv: 4, zone: 'wall', w: 1, h: 1.2, z: .8, art: 'mirror' },
+  { id: 'cat', name: 'ねこ', price: 80, lv: 4, parts: pet('🐈', .7) },
+  { id: 'train', name: 'きかんしゃ', price: 60, lv: 4, parts: pet('🚂', .7) },
+  { id: 'tansu', name: 'たんす', price: 60, lv: 4, parts: [b(0, 0, 0, 1, .6, 1.4, C.wood), ...[.1, .55, 1].map(z => b(.08, .6, z, .84, .03, .36, '#e0b07c'))] },
+  { id: 'piano', name: 'ピアノ', price: 120, lv: 5, w: 2, d: 1, parts: [b(0, 0, 0, 2, .55, 1.15, C.black), b(.1, .55, .62, 1.8, .32, .08, '#ffffff'), b(.12, .79, 0, .08, .08, .62, C.black), b(1.8, .79, 0, .08, .08, .62, C.black)] },
+  { id: 'dog', name: 'いぬ', price: 100, lv: 5, parts: pet('🐕', .75) },
+  { id: 'bath', name: 'おふろ', price: 120, lv: 5, w: 2, d: 1, parts: [b(0, 0, 0, 2, 1, .55, '#fafafa'), b(.12, .12, .55, 1.76, .76, .01, '#86ccf2'), e(1.5, .5, .56, .35, '🦆')] },
+  { id: 'sunflower', name: 'ひまわり', price: 30, lv: 6, parts: [b(.3, .3, 0, .4, .4, .35, C.orange), e(.5, .5, .35, .9, '🌻')] },
+  { id: 'bike', name: 'じてんしゃ', price: 90, lv: 6, parts: pet('🚲', .8) },
+  { id: 'drum', name: 'たいこ', price: 90, lv: 6, parts: pet('🥁', .7) },
+  { id: 'kitchen', name: 'キッチン', price: 150, lv: 7, w: 2, d: 1, parts: [b(0, 0, 0, 2, .8, .85, C.white), b(0, 0, .85, 2, .8, .06, C.gray), b(.1, .8, .1, .85, .02, .6, '#e8e1d4'), b(1.05, .8, .1, .85, .02, .6, '#e8e1d4'), e(1.45, .4, .91, .45, '🍳')] },
+  { id: 'xmas', name: 'ツリー', price: 150, lv: 7, parts: pet('🎄', 1.3) },
+  { id: 'bird', name: 'インコ', price: 120, lv: 7, parts: [b(.45, .45, 0, .1, .1, 1, C.dwood), b(.25, .45, 1, .5, .1, .05, C.dwood), e(.5, .5, 1.05, .45, '🦜')] },
+  { id: 'rocket', name: 'ロケット', price: 200, lv: 8, parts: pet('🚀', 1) },
+  { id: 'rabbit', name: 'うさぎ', price: 150, lv: 8, parts: pet('🐇', .7) },
+  { id: 'ballpool', name: 'ボールプール', price: 200, lv: 9, w: 2, d: 2, parts: [b(0, 0, 0, 2, 2, .45, C.mint), b(.12, .12, .45, 1.76, 1.76, .01, '#fff2b3'), e(.6, .6, .46, .3, '🔴'), e(1.3, .7, .46, .3, '🟡'), e(.8, 1.3, .46, .3, '🔵'), e(1.4, 1.4, .46, .3, '🟢')] },
+  { id: 'crown', name: 'おうかん', price: 300, lv: 10, parts: [b(.2, .2, 0, .6, .6, .3, C.red), e(.5, .5, .3, .55, '👑')] },
+  { id: 'unicorn', name: 'ユニコーン', price: 400, lv: 10, parts: pet('🦄', 1.1) },
+  { id: 'crayon', name: 'クレヨン', gift: 10, parts: [b(.25, .25, 0, .5, .5, .12, '#ffffff'), e(.5, .5, .12, .5, '🖍️')] },
+  { id: 'medal', name: 'きんメダル', gift: 25, zone: 'wall', w: 1, h: .8, z: 1.3, art: 'medal' },
+  { id: 'trophy', name: 'ひらがな はかせの トロフィー', gift: 46, parts: [b(.2, .2, 0, .6, .6, .5, '#ffffff'), e(.5, .5, .5, .6, '🏆')] },
+];
+
+// v3: new things for the room (16) and the garden (17). g = garden only, both = room or garden, multi = can be bought any number of times.
+SHOP.push(
+  { id: 'blocks', name: 'つみき', price: 15, lv: 1, parts: [b(.1, .15, 0, .32, .32, .32, C.red), b(.5, .2, 0, .32, .32, .32, C.blue), b(.3, .22, .32, .32, .32, .32, C.yellow)] },
+  { id: 'toybox', name: 'おもちゃばこ', price: 20, lv: 1, parts: [b(.1, .1, 0, .8, .8, .45, C.orange), b(.06, .06, .45, .88, .88, .08, C.yellow)] },
+  { id: 'toycar', name: 'くるまの おもちゃ', price: 20, lv: 2, parts: pet('🚗', .6) },
+  { id: 'cushion', name: 'クッション', price: 20, lv: 2, parts: [b(.15, .15, 0, .7, .7, .18, C.pink), b(.22, .22, .18, .56, .56, .04, '#fbd6df')] },
+  { id: 'balloon', name: 'ふうせん', price: 20, lv: 3, parts: [e(.5, .5, 0, 1, '🎈')] },
+  { id: 'hamster', name: 'ハムスター', price: 60, lv: 3, parts: pet('🐹', .55) },
+  { id: 'dino', name: 'きょうりゅうの ぬいぐるみ', price: 30, lv: 4, parts: pet('🦖', .7) },
+  { id: 'tent', name: 'こどもテント', price: 90, lv: 4, w: 2, d: 2, parts: [b(.1, .1, 0, 1.8, 1.8, .06, C.white), e(1, 1, .06, 1.7, '⛺')] },
+  { id: 'cakeroom', name: 'ケーキ', price: 20, lv: 5, parts: pet('🍰', .5) },
+  { id: 'penguin', name: 'ペンギン', price: 90, lv: 5, parts: pet('🐧', .65) },
+  { id: 'puzzle', name: 'パズル', price: 20, lv: 6, parts: pet('🧩', .45) },
+  { id: 'rainbowart', name: 'にじの え', price: 50, lv: 6, zone: 'wall', w: 1, h: .9, z: 1.25, art: 'rainbow' },
+  { id: 'ribbon', name: 'リボン', price: 30, lv: 7, zone: 'wall', w: 1, h: .8, z: 1.4, art: 'ribbon' },
+  { id: 'panda', name: 'パンダ', price: 150, lv: 7, parts: pet('🐼', .75) },
+  { id: 'castle', name: 'おしろ', price: 200, lv: 9, w: 2, d: 2, parts: [b(.2, .2, 0, 1.6, 1.6, .5, '#f0d9e6'), e(1, 1, .5, 1.6, '🏰')] },
+  { id: 'pbed', name: 'おひめさまの ベッド', price: 300, lv: 10, w: 2, d: 2, parts: [b(0, 0, 0, 2, .15, 1.3, '#f2a6c8'), b(0, .15, 0, 2, 1.85, .35, '#f8d2e2'), b(.06, .2, .35, 1.88, 1.74, .2, C.white), b(.4, .28, .55, 1.2, .42, .14, '#ffffff'), b(.06, .85, .55, 1.88, 1.09, .08, '#d9b8f2'), e(1, .55, 1.3, .5, '👑')] },
+  { id: 'tulip', name: 'チューリップ', price: 15, lv: 4, g: true, multi: true, parts: [b(.46, .46, 0, .08, .08, .28, C.green), e(.5, .5, .22, .7, '🌷')] },
+  { id: 'flower_p', name: 'ピンクの はな', price: 15, lv: 4, g: true, multi: true, parts: [b(.46, .46, 0, .08, .08, .28, C.green), e(.5, .5, .22, .7, '🌸')] },
+  { id: 'flower_y', name: 'きいろい はな', price: 15, lv: 4, g: true, multi: true, parts: [b(.46, .46, 0, .08, .08, .28, C.green), e(.5, .5, .22, .7, '🌼')] },
+  { id: 'seed', name: 'いちごの たね', price: 20, lv: 4, g: true, multi: true, parts: [e(.5, .5, 0, .7, '🌰')] },
+  { id: 'snail', name: 'かたつむり', price: 30, lv: 4, g: true, parts: pet('🐌', .5) },
+  { id: 'bench', name: 'ベンチ', price: 50, lv: 4, g: true, w: 2, d: 1, parts: [...legs(.1, .25, 1.9, .75, .35, C.dwood, .1), b(0, .2, .35, 2, .6, .1, C.wood), b(0, .2, .45, 2, .1, .5, C.wood)] },
+  { id: 'tree', name: 'き', price: 60, lv: 5, g: true, parts: [b(.4, .4, 0, .2, .2, .55, C.dwood), e(.5, .5, .3, 1.4, '🌳')] },
+  { id: 'sandbox', name: 'すなば', price: 60, lv: 5, g: true, w: 2, d: 2, parts: [b(0, 0, 0, 2, 2, .22, C.wood), b(.12, .12, .22, 1.76, 1.76, .02, '#f1dca4')] },
+  { id: 'frog', name: 'かえる', price: 50, lv: 5, g: true, parts: pet('🐸', .55) },
+  { id: 'doghouse', name: 'いぬごや', price: 70, lv: 6, g: true, parts: [b(.1, .2, 0, .8, .7, .5, C.red), b(.05, .15, .5, .9, .8, .12, C.dwood)] },
+  { id: 'butterfly', name: 'ちょうちょ', price: 50, lv: 6, g: true, parts: [e(.5, .5, .35, .5, '🦋')] },
+  { id: 'swing', name: 'ぶらんこ', price: 80, lv: 7, g: true, w: 2, d: 1, parts: [b(0, .45, 0, .1, .1, 1.4, C.dwood), b(1.9, .45, 0, .1, .1, 1.4, C.dwood), b(0, .45, 1.3, 2, .1, .1, C.dwood), b(.72, .47, .45, .6, .06, .07, C.wood), b(.75, .48, .5, .03, .03, .8, C.gray), b(1.22, .48, .5, .03, .03, .8, C.gray)] },
+  { id: 'chick', name: 'ひよこ', price: 60, lv: 7, g: true, parts: pet('🐤', .55) },
+  { id: 'slide', name: 'すべりだい', price: 90, lv: 8, g: true, w: 2, d: 1, parts: [b(0, .1, 0, .5, .8, .9, C.blue), b(.5, .1, .35, 1.5, .8, .1, C.lblue)] },
+  { id: 'pool', name: 'ビニールプール', price: 120, lv: 8, g: true, w: 2, d: 2, parts: [b(0, 0, 0, 2, 2, .35, C.blue), b(.12, .12, .35, 1.76, 1.76, .01, '#7fd3f5'), e(1.3, 1.2, .36, .35, '🦆')] },
+  { id: 'birdhouse', name: 'ことりの いえ', price: 120, lv: 9, g: true, parts: [b(.45, .45, 0, .1, .1, .9, C.dwood), b(.25, .25, .9, .5, .5, .35, C.wood), e(.5, .5, 1.25, .35, '🐦')] },
+  { id: 'treehouse', name: 'ツリーハウス', price: 300, lv: 10, g: true, w: 2, d: 2, parts: [b(.8, .8, 0, .4, .4, 1.2, C.dwood), b(.1, .1, 1.2, 1.8, 1.8, .1, C.wood), b(.3, .3, 1.3, 1.4, 1.4, .7, C.red), e(1, 1, 2, .7, '🌳')] },
+);
+['duck', 'cat', 'dog', 'rabbit', 'hamster', 'bird', 'penguin', 'panda', 'snail', 'frog', 'butterfly', 'chick'].forEach(id => { SHOP.find(x => x.id === id).both = true; });
+SHOP.forEach(s => { s.w = s.w || 1; s.d = s.d || 1; });
+const WALLS = {
+  cream: { name: 'クリーム', price: 0, lv: 1, base: '#fbf1dc' },
+  sky: { name: 'みずいろ', price: 20, lv: 1, base: '#d6eefa' },
+  pink: { name: 'ピンク', price: 30, lv: 2, base: '#fde0e6' },
+  stripe: { name: 'しましま', price: 60, lv: 3, base: '#fff4d6', alt: '#ffe2a0', pat: 'stripe' },
+  leaf: { name: 'みずたま', price: 80, lv: 5, base: '#e7f4df', alt: '#a8d996', pat: 'dot' },
+  star: { name: 'ほしぞら', price: 120, lv: 7, base: '#2b3a67', alt: '#fff6c2', pat: 'star' },
+  rainbow: { name: 'にじ', price: 60, lv: 4, base: '#fff3f8', alt: '#cdeafd', pat: 'stripe' },
+  hana: { name: 'はなもよう', price: 60, lv: 6, base: '#fff6e8', alt: '#f6a6c3', pat: 'dot' },
+};
+const FLOORS = {
+  wood: { name: 'フローリング', price: 0, lv: 1, base: '#d6a46c', pat: 'wood' },
+  tatami: { name: 'たたみ', price: 30, lv: 2, base: '#c9d48f', pat: 'tatami' },
+  carpet: { name: 'あかい じゅうたん', price: 60, lv: 3, base: '#d9605b', pat: 'plain' },
+  tile: { name: 'タイル', price: 90, lv: 6, base: '#f4f4f4', alt: '#cfd8de', pat: 'check' },
+  grass: { name: 'くさはら', price: 60, lv: 5, base: '#92d56d', alt: '#84c961', pat: 'check' },
+  cloud: { name: 'くも', price: 90, lv: 8, base: '#eaf4ff', alt: '#d6e8fb', pat: 'check' },
+};
+const swatchCSS = v => v.pat === 'stripe' ? `repeating-linear-gradient(90deg,${v.base} 0 8px,${v.alt} 8px 16px)` : v.pat === 'dot' || v.pat === 'star' ? `radial-gradient(${v.alt} 2px,transparent 2.5px) 0 0/12px 12px,${v.base}`
+  : v.pat === 'check' ? `repeating-conic-gradient(${v.base} 0 25%,${v.alt} 0 50%) 0 0/16px 16px` : v.pat === 'wood' ? `repeating-linear-gradient(90deg,${v.base} 0 12px,${tint(v.base, -.12)} 12px 14px)` : v.base;
+const DECO = [...Object.entries(WALLS).map(([k, v]) => ({ id: 'wall:' + k, kind: 'wall', key: k, ...v })),
+  ...Object.entries(FLOORS).map(([k, v]) => ({ id: 'floor:' + k, kind: 'floor', key: k, ...v }))];
+const owns = id => D.items.includes(id) || id === 'wall:cream' || id === 'floor:wood';
+const isWall = it => it.zone === 'wall';
+const foot = (it, p) => p.r ? [it.d, it.w] : [it.w, it.d];
+// Windows and the door take wall space; wall items must not cover them.
+function features(N, lv) {
+  const f = [];
+  if (lv >= 2) f.push({ t: 'win', wall: 'B', a0: N - 2.4, a1: N - 1, z0: .95, z1: 2.05 });
+  if (lv >= 4) f.push({ t: 'door', wall: 'L', a0: N - 1.5, a1: N - .5, z0: 0, z1: 1.9 });
+  if (lv >= 6) f.push({ t: 'win', wall: 'L', a0: .6, a1: 2, z0: .95, z1: 2.05 });
+  if (lv >= 8) f.push({ t: 'win', wall: 'B', a0: .5, a1: 2.3, z0: .8, z1: 2.15 });
+  return f;
+}
+/* ---- the garden (opens on day 7) and the two areas ---- */
+let viewArea = 'room'; // which area the house screen shows: 'room' or 'garden'
+const gardenOpen = () => totalDays() >= 7;
+const gardenN = () => { const d = totalDays(); return d >= 30 ? 8 : d >= 20 ? 7 : 6; };
+const areaN = (a = viewArea) => a === 'garden' ? gardenN() : roomN();
+const FLOWER = { tulip: '🌷', flower_p: '🌸', flower_y: '🌼' };
+// Growth of a strawberry seed counts days studied since it was planted: 🌰 → 🌱 (1 day) → 🍓 (2 days).
+const seedStage = pl => Math.min(2, Math.max(0, totalDays() - (pl.p || 0)));
+function plantParts(pl) {
+  if (pl.t === 'seed') { const s = seedStage(pl); return s === 0 ? [e(.5, .5, 0, .42, '🌰')] : s === 1 ? [e(.5, .5, 0, .7, '🌱')] : [b(.43, .43, 0, .14, .14, .1, C.green), e(.5, .5, .05, .72, '🍓')]; }
+  return [b(.46, .46, 0, .08, .08, .28, C.green), e(.5, .5, .22, .7, FLOWER[pl.t] || '🌷')];
+}
+const plantItem = pl => ({ id: 'pl:' + pl.u, name: (SHOP.find(s => s.id === pl.t) || {}).name || '', w: 1, d: 1, plant: true, t: pl.t, parts: plantParts(pl) });
+const getItem = id => id.startsWith('pl:') ? (D.garden.plants.filter(p => 'pl:' + p.u === id).map(plantItem)[0] || null) : SHOP.find(x => x.id === id);
+const posOf = id => id.startsWith('pl:') ? (D.garden.plants.find(p => 'pl:' + p.u === id) || null) : (D.room.iso[id] || D.garden.iso[id] || null);
+const itemArea = it => it.plant ? 'garden' : D.garden.iso[it.id] ? 'garden' : D.room.iso[it.id] ? 'room' : null;
+function setPos(id, p) {
+  if (id.startsWith('pl:')) { const pl = D.garden.plants.find(q => 'pl:' + q.u === id); if (pl) { pl.x = p.x; pl.y = p.y; } return; }
+  const it = SHOP.find(x => x.id === id), a = itemArea(it) || (it.g ? 'garden' : 'room');
+  (a === 'garden' ? D.garden.iso : D.room.iso)[id] = p;
+}
+const placed = (area = viewArea) => [...SHOP.filter(it => owns(it.id) && !D.room.stored.includes(it.id) && (area === 'garden' ? D.garden.iso[it.id] : D.room.iso[it.id])),
+  ...(area === 'garden' ? D.garden.plants.map(plantItem) : [])];
+const placedItems = placed;
+function posOK(it, p, N, lv, self, area = viewArea) {
+  if (isWall(it)) {
+    if (!p || !p.wall || p.a < 0 || p.a + it.w > N + 1e-6) return false;
+    const a0 = p.a, a1 = p.a + it.w;
+    if (features(N, lv).some(f => f.wall === p.wall && a0 < f.a1 + .05 && f.a0 - .05 < a1)) return false;
+    return !placed('room').some(o => o.id !== self && isWall(o) && posOf(o.id).wall === p.wall && a0 < posOf(o.id).a + o.w && posOf(o.id).a < a1);
+  }
+  if (!p || p.wall) return false;
+  const [w, d] = foot(it, p);
+  if (p.x < 0 || p.y < 0 || p.x + w > N || p.y + d > N) return false;
+  if (it.flat) return true;
+  return !placed(area).some(o => {
+    if (o.id === self || isWall(o) || o.flat) return false;
+    const q = posOf(o.id); if (!q || q.wall) return false;
+    const [ow, od] = foot(o, q);
+    return p.x < q.x + ow && q.x < p.x + w && p.y < q.y + od && q.y < p.y + d;
+  });
+}
+function autoPos(it, N, lv, area = 'room') {
+  if (isWall(it)) {
+    for (let a = 0; a <= N - it.w; a += .5) for (const wall of ['B', 'L']) { const p = { wall, a }; if (posOK(it, p, N, lv, it.id, area)) return p; }
+    return null;
+  }
+  const cand = [];
+  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (const r of it.w === it.d ? [0] : [0, 1]) cand.push({ x, y, r });
+  // Along the walls first, spread out, then the middle of the room.
+  const wallD = p => Math.min(p.x, p.y), used = placed(area).filter(o => !isWall(o)).map(o => posOf(o.id));
+  const crowd = p => used.reduce((a, q) => a + 1 / (1 + Math.abs(p.x - q.x) + Math.abs(p.y - q.y)), 0);
+  cand.sort((p, q) => wallD(p) - wallD(q) || crowd(p) - crowd(q));
+  return cand.find(p => posOK(it, p, N, lv, it.id, area)) || null;
+}
+// Put a newly owned item somewhere free (in the room, or the garden for garden things); if there is no room it waits in storage.
+function placeNew(it, area) {
+  area = area || (it.g ? 'garden' : 'room');
+  const p = autoPos(it, areaN(area), roomLv(), area);
+  if (p) { delete D.room.iso[it.id]; delete D.garden.iso[it.id]; (area === 'garden' ? D.garden.iso : D.room.iso)[it.id] = p; D.room.stored = D.room.stored.filter(x => x !== it.id); return true; }
+  if (!itemArea(it)) { if (!D.room.stored.includes(it.id)) D.room.stored.push(it.id); }
+  return false;
+}
+function ensurePlaced() {
+  SHOP.forEach(it => { if (owns(it.id) && !D.room.stored.includes(it.id) && !D.room.iso[it.id] && !D.garden.iso[it.id]) placeNew(it); });
+}
+// Flowers and seeds can be bought any number of times: each one is a plant on its own tile; with no space it waits in the box.
+function addPlant(type) {
+  const pl = { u: ++D.garden.seq, t: type, x: 0, y: 0, p: totalDays(), s: 0 };
+  const pos = autoPos({ id: 'pl:new', w: 1, d: 1, parts: [] }, gardenN(), roomLv(), 'garden');
+  if (!pos) { D.garden.boxed[type] = (D.garden.boxed[type] || 0) + 1; return false; }
+  pl.x = pos.x; pl.y = pos.y; D.garden.plants.push(pl); return true;
+}
+function boxPlant(id) {
+  const i = D.garden.plants.findIndex(p => 'pl:' + p.u === id); if (i < 0) return;
+  const t = D.garden.plants[i].t; D.garden.plants.splice(i, 1); D.garden.boxed[t] = (D.garden.boxed[t] || 0) + 1;
+}
+// When the garden is opened after a seed has grown, Fukuchan says so once.
+function growthNotice() {
+  let top = -1;
+  D.garden.plants.forEach(pl => { if (pl.t === 'seed') { const s = seedStage(pl); if (s > (pl.s || 0)) { top = Math.max(top, s); pl.s = s; } } });
+  if (top >= 1) { save(); say('p:' + (top >= 2 ? 'berry' : 'sprout')); }
+}
+function partsOf(it, p) {
+  return it.parts.map((q, i) => {
+    let [t, px, py, pz, ...rest] = q;
+    if (t === 'b') {
+      let [w, d, h, c, op] = rest;
+      if (p.r) { [px, py] = [py, px]; [w, d] = [d, w]; }
+      return { t, x0: p.x + px, y0: p.y + py, z0: pz, x1: p.x + px + w, y1: p.y + py + d, z1: pz + h, c, op, id: it.id, i };
+    }
+    const [s, em] = rest;
+    if (p.r) [px, py] = [py, px];
+    const cx = p.x + px, cy = p.y + py, r = s * .28;
+    return { t, cx, cy, s, em, x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r, z0: pz, z1: pz + s * .9, id: it.id, i };
+  });
+}
+function boxEl(q, attr = '') {
+  const { x0, y0, z0, x1, y1, z1, c, op } = q;
+  const top = [PX(x0, y0, z1), PX(x1, y0, z1), PX(x1, y1, z1), PX(x0, y1, z1)];
+  const lf = [PX(x0, y1, z0), PX(x1, y1, z0), PX(x1, y1, z1), PX(x0, y1, z1)];
+  const rt = [PX(x1, y0, z0), PX(x1, y1, z0), PX(x1, y1, z1), PX(x1, y0, z1)];
+  return `<g${attr}${op ? ` opacity="${op}"` : ''} stroke="${tint(c, -.45)}" stroke-width=".7" stroke-linejoin="round"><polygon points="${pts(lf)}" fill="${tint(c, -.08)}"/><polygon points="${pts(rt)}" fill="${tint(c, -.24)}"/><polygon points="${pts(top)}" fill="${tint(c, .12)}"/></g>`;
+}
+function emojiEl(q, attr = '') {
+  const [sx, sy] = PX(q.cx, q.cy, q.z0), fs = q.s * TW * .62;
+  return `<g${attr}>${q.z0 === 0 ? `<ellipse cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="${(fs * .42).toFixed(1)}" ry="${(fs * .18).toFixed(1)}" fill="#000" opacity=".14"/>` : ''}` +
+    `<text x="${sx.toFixed(1)}" y="${(sy - fs * .12).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle">${q.em}</text></g>`;
+}
+// Painter's order for boxes: when two parts overlap on screen, the one separated behind (smaller x, y or z) is drawn first.
+function sortParts(list) {
+  const n = list.length, E = 1e-6;
+  const sb = list.map(q => ({ l: (q.x0 - q.y1) * TW / 2, r: (q.x1 - q.y0) * TW / 2, t: (q.x0 + q.y0) * TH / 2 - q.z1 * ZH, b: (q.x1 + q.y1) * TH / 2 - q.z0 * ZH }));
+  const sep = (a, c) => a.x1 <= c.x0 + E || a.y1 <= c.y0 + E || a.z1 <= c.z0 + E;
+  const key = q => q.x0 + q.y0 + q.z0 * .5;
+  const out = list.map(() => []), deg = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const A = sb[i], B = sb[j];
+    if (!(A.l < B.r && B.l < A.r && A.t < B.b && B.t < A.b)) continue;
+    const a = list[i], c = list[j], ab = sep(a, c), ba = sep(c, a);
+    let f;
+    if (ab && !ba) f = i; else if (ba && !ab) f = j;
+    else if (a.id === c.id) f = a.i < c.i ? i : j;
+    else f = key(a) <= key(c) ? i : j;
+    const s = f === i ? j : i; out[f].push(s); deg[s]++;
+  }
+  const ready = [], res = [];
+  for (let i = 0; i < n; i++) if (!deg[i]) ready.push(i);
+  while (ready.length) {
+    ready.sort((p, q) => key(list[q]) - key(list[p]));
+    const i = ready.pop(); res.push(list[i]);
+    out[i].forEach(s => { if (!--deg[s]) ready.push(s); });
+  }
+  if (res.length < n) list.filter(q => !res.includes(q)).sort((p, q) => key(p) - key(q)).forEach(q => res.push(q));
+  return res;
+}
+const wp = (wall, a, z) => wall === 'B' ? PX(a, 0, z) : PX(0, a, z);
+const quad = (wall, a0, z0, a1, z1, fill, extra = '') => `<polygon points="${pts([wp(wall, a0, z0), wp(wall, a1, z0), wp(wall, a1, z1), wp(wall, a0, z1)])}" fill="${fill}"${extra}/>`;
+function wallpaper(wall, N, W) {
+  let s = quad(wall, 0, 0, N, WH, W.base);
+  if (W.pat === 'stripe') for (let a = 0; a < N; a += .5) s += quad(wall, a, 0, a + .25, WH, W.alt);
+  if (W.pat === 'dot' || W.pat === 'star') for (let a = .25; a < N; a += .5) for (let z = .35; z < WH; z += .5) {
+    const [x, y] = wp(wall, a + ((z * 2) % 2 ? .25 : 0), z);
+    s += W.pat === 'dot' ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="${W.alt}"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="${W.alt}"/>`;
+  }
+  s += quad(wall, 0, 0, N, .14, tint(W.base, -.3));
+  if (wall === 'L') s += quad(wall, 0, 0, N, WH, '#000', ' opacity=".07"');
+  return s;
+}
+function featureEl(f) {
+  const { wall, a0, a1, z0, z1 } = f;
+  if (f.t === 'door') {
+    const [kx, ky] = wp(wall, a1 - .18, .95);
+    return quad(wall, a0 - .06, z0, a1 + .06, z1 + .06, '#8f5f3a') + quad(wall, a0, z0, a1, z1, '#c58b55') + quad(wall, a0 + .12, 1.05, a1 - .12, z1 - .15, '#d39b63') +
+      `<circle cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" r="3" fill="#f5c441"/>`;
+  }
+  const m = (a0 + a1) / 2, zm = (z0 + z1) / 2;
+  const [cx, cy] = wp(wall, a0 + (a1 - a0) * .7, z1 - .3);
+  return quad(wall, a0 - .07, z0 - .07, a1 + .07, z1 + .07, '#ffffff') + quad(wall, a0, z0, a1, z1, '#bfe6fa') + quad(wall, a0, zm, a1, z1, '#d7f0fc') +
+    `<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" font-size="13" text-anchor="middle">☁️</text>` +
+    quad(wall, m - .03, z0, m + .03, z1, '#ffffff') + quad(wall, a0, zm - .03, a1, zm + .03, '#ffffff') + quad(wall, a0 - .12, z0 - .14, a1 + .12, z0 - .06, '#f1ece2');
+}
+function wallArtEl(it, p, attr = '') {
+  const { wall, a } = p, a1 = a + it.w, z0 = it.z, z1 = it.z + it.h;
+  const [cx, cy] = wp(wall, a + it.w / 2, z0 + it.h / 2);
+  const em = (s, ch) => `<text x="${cx.toFixed(1)}" y="${(cy + s * .36).toFixed(1)}" font-size="${s}" text-anchor="middle">${ch}</text>`;
+  let s = '';
+  if (it.art === 'pic') s = quad(wall, a + .05, z0, a1 - .05, z1, C.dwood) + quad(wall, a + .13, z0 + .08, a1 - .13, z1 - .08, '#cfeaf7') + em(22, '🌈');
+  else if (it.art === 'mirror') s = quad(wall, a + .1, z0, a1 - .1, z1, '#d6dbe2') + quad(wall, a + .17, z0 + .07, a1 - .17, z1 - .07, '#eaf6fd') + quad(wall, a + .3, z0 + .5, a + .45, z1 - .2, '#ffffff', ' opacity=".8"');
+  else if (it.art === 'rainbow') s = quad(wall, a + .05, z0, a1 - .05, z1, '#f6f0ff') + em(30, '🌈');
+  else if (it.art === 'ribbon') s = em(28, '🎀');
+  else s = em(it.art === 'clock' ? 30 : 28, it.art === 'clock' ? '🕒' : '🏅');
+  return `<g${attr}>${s}</g>`;
+}
+function floorEl(N, F) {
+  let s = '';
+  const tile = (x, y, w, d, fill, extra = '') => `<polygon points="${pts([PX(x, y), PX(x + w, y), PX(x + w, y + d), PX(x, y + d)])}" fill="${fill}"${extra}/>`;
+  if (F.pat === 'plain') return tile(0, 0, N, N, F.base);
+  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
+    if (F.pat === 'wood') for (let k = 0; k < 2; k++) s += tile(x, y + k * .5, 1, .5, tint(F.base, [0, -.06, .04][(x + y * 2 + k) % 3]), ` stroke="${tint(F.base, -.22)}" stroke-width=".5"`);
+    else if (F.pat === 'tatami') s += tile(x, y, 1, 1, tint(F.base, (x + y) % 2 ? -.04 : .03), ` stroke="${tint(F.base, -.35)}" stroke-width="1"`);
+    else s += tile(x, y, 1, 1, (x + y) % 2 ? F.alt : F.base, ` stroke="${tint(F.base, -.15)}" stroke-width=".4"`);
+  }
+  return s;
+}
+// o.edit shows the grid; o.drag = {id, pos, ok} draws that item where the finger is; o.area is 'room' (default: the one on screen) or 'garden'.
+const GRASS = { pat: 'check', base: '#92d56d', alt: '#84c961' };
+function gardenFence(N) {
+  let s = '';
+  for (let k = 0; k <= N; k++) s += boxEl({ x0: k - .06, y0: -.14, z0: 0, x1: k + .06, y1: -.02, z1: .62, c: '#f3e3c3' }) + boxEl({ x0: -.14, y0: k - .06, z0: 0, x1: -.02, y1: k + .06, z1: .62, c: '#f3e3c3' });
+  [[.22, .3], [.42, .5]].forEach(([z0, z1]) => { s += boxEl({ x0: 0, y0: -.12, z0, x1: N, y1: -.04, z1, c: '#e9d3a8' }) + boxEl({ x0: -.12, y0: 0, z0, x1: -.04, y1: N, z1, c: '#e9d3a8' }); });
+  return s;
+}
+function roomSVG(o = {}) {
+  const area = o.area || viewArea, garden = area === 'garden';
+  ensurePlaced();
+  const lv = roomLv(), N = areaN(area), W = WALLS[D.room.wall] || WALLS.cream, F = garden ? GRASS : (FLOORS[D.room.floor] || FLOORS.wood);
+  const pos = id => o.drag && o.drag.id === id ? o.drag.pos : posOf(id);
+  const items = placed(area);
+  const cap = lv >= 10 ? '#f5c441' : '#efe4d4';
+  let s = '';
+  if (garden) s += boxEl({ x0: 0, y0: 0, z0: -.3, x1: N, y1: N, z1: 0, c: tint(GRASS.base, -.3) }) + gardenFence(N);
+  else {
+    s += boxEl({ x0: -.18, y0: -.18, z0: -.3, x1: N, y1: 0, z1: WH, c: cap }) + boxEl({ x0: -.18, y0: 0, z0: -.3, x1: 0, y1: N, z1: WH, c: cap }) +
+      boxEl({ x0: 0, y0: 0, z0: -.3, x1: N, y1: N, z1: 0, c: tint(F.base, -.2) });
+    s += wallpaper('B', N, W) + wallpaper('L', N, W);
+    features(N, lv).forEach(f => { s += featureEl(f); });
+    if (lv >= 9) ['B', 'L'].forEach(wall => {
+      for (let a = .15, i = 0; a + .4 <= N; a += .5, i++) s += `<polygon points="${pts([wp(wall, a, WH - .12), wp(wall, a + .4, WH - .12), wp(wall, a + .2, WH - .5)])}" fill="${[C.red, C.yellow, C.blue, C.green, C.pink][i % 5]}"/>`;
+    });
+    if (lv >= 10) [['B', .8, 2.3], ['L', 1.6, 2.2], ['B', N - .6, 2.35]].forEach(([wall, a, z]) => { const [x, y] = wp(wall, a, z); s += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="14" text-anchor="middle">✨</text>`; });
+  }
+  s += floorEl(N, F);
+  if (o.edit) for (let i = 0; i <= N; i++) s += `<line x1="${PX(i, 0)[0]}" y1="${PX(i, 0)[1]}" x2="${PX(i, N)[0]}" y2="${PX(i, N)[1]}" stroke="#fff" stroke-width="1" opacity=".55"/><line x1="${PX(0, i)[0]}" y1="${PX(0, i)[1]}" x2="${PX(N, i)[0]}" y2="${PX(N, i)[1]}" stroke="#fff" stroke-width="1" opacity=".55"/>`;
+  const at = it => ` data-id="${it.id}"${o.fresh === it.id ? ' class="newi"' : ''}${o.drag && o.drag.id === it.id && !o.drag.ok ? ' opacity=".5"' : ''}`;
+  items.filter(isWall).forEach(it => { s += wallArtEl(it, pos(it.id), at(it)); });
+  if (o.drag && !isWall(getItem(o.drag.id))) {
+    const it = getItem(o.drag.id), p = o.drag.pos, [w, d] = foot(it, p);
+    s += `<polygon points="${pts([PX(p.x, p.y), PX(p.x + w, p.y), PX(p.x + w, p.y + d), PX(p.x, p.y + d)])}" fill="${o.drag.ok ? '#3fae74' : '#e04f6f'}" opacity=".35"/>`;
+  }
+  const flat = [], parts = [];
+  items.filter(it => !isWall(it)).forEach(it => (it.flat ? flat : parts).push(...partsOf(it, pos(it.id))));
+  [...flat, ...sortParts(parts)].forEach(q => { const it = items.find(x => x.id === q.id); s += q.t === 'b' ? boxEl(q, at(it)) : emojiEl(q, at(it)); });
+  // While arranging, every thing also gets an invisible, bigger target (its floor tiles and a round patch above them): small hands, big rooms.
+  if (o.edit) items.filter(it => !isWall(it)).forEach(it => {
+    const p = pos(it.id), [w, d] = foot(it, p), [cx, cy] = PX(p.x + w / 2, p.y + d / 2, .35);
+    s += `<g data-id="${it.id}" fill="#fff" fill-opacity=".001" pointer-events="all"><polygon points="${pts([PX(p.x, p.y), PX(p.x + w, p.y), PX(p.x + w, p.y + d), PX(p.x, p.y + d)])}"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(w === 1 && d === 1 ? 16 : 11 * (w + d) + 4).toFixed(0)}"/></g>`;
+  });
+  if (!items.length) { const [x, y] = PX(N / 2, N / 2); s += `<text x="${x}" y="${y}" font-size="13" font-weight="900" text-anchor="middle" fill="#8a6f7c" font-family="Zen Maru Gothic, sans-serif">${garden ? '🍓で はなを かおう' : '🍓で かぐを かおう'}</text>`; }
+  const top = garden ? 2.7 : WH;
+  const L = PX(-.18, N)[0] - 12, Rr = PX(N, -.18)[0] + 12, T = PX(-.18, -.18, top)[1] - 12, B = PX(N, N, -.3)[1] + 12;
+  return `<svg viewBox="${L.toFixed(0)} ${T.toFixed(0)} ${(Rr - L).toFixed(0)} ${(B - T).toFixed(0)}" role="img" aria-label="${garden ? 'わたしの おにわ' : `わたしの おへや レベル${lv}`}">${s}</svg>`;
+}
+// A small picture of one item for its shop card.
+function thumbSVG(it) {
+  let s, xs = [], ys = [];
+  const add = p => { xs.push(p[0]); ys.push(p[1]); };
+  if (isWall(it)) {
+    const p = { wall: 'B', a: 0 };
+    s = wallArtEl(it, p);
+    [[0, it.z], [it.w, it.z], [0, it.z + it.h], [it.w, it.z + it.h]].forEach(([a, z]) => add(wp('B', a, z)));
+  } else {
+    const ps = partsOf(it, { x: 0, y: 0, r: 0 });
+    s = sortParts(ps).map(q => q.t === 'b' ? boxEl(q) : emojiEl(q)).join('');
+    ps.forEach(q => {
+      if (q.t === 'b') [q.x0, q.x1].forEach(x => [q.y0, q.y1].forEach(y => [q.z0, q.z1].forEach(z => add(PX(x, y, z)))));
+      else { const [x, y] = PX(q.cx, q.cy, q.z0), fs = q.s * TW * .62; add([x - fs * .5, y - fs]); add([x + fs * .5, y + 4]); }
+    });
+  }
+  const l = Math.min(...xs) - 4, t = Math.min(...ys) - 4, w = Math.max(...xs) - l + 4, h = Math.max(...ys) - t + 4, m = Math.max(w, h);
+  return `<svg viewBox="${(l - (m - w) / 2).toFixed(1)} ${(t - (m - h) / 2).toFixed(1)} ${m.toFixed(1)} ${m.toFixed(1)}" aria-hidden="true">${s}</svg>`;
+}
+
+/* ---------- screens ---------- */
+const SCREENS = ['Home', 'Quiz', 'Result', 'House', 'Board', 'Calendar', 'Parents'];
+function show(name) {
+  SCREENS.forEach(s => { $('#scr' + s).hidden = s !== name; });
+  window.scrollTo(0, 0);
+}
+const LINES = ['h0', 'h1', 'h2', 'h3'];
+// Which new letters the next lesson would bring: at most 2, within today's allowance, and only while few letters are still shaky.
+function plannedNew() {
+  const unseen = ORDER.filter(k => lvOf(k) === 0);
+  if (!unseen.length) return [];
+  const left = Math.max(0, D.newPerDay - dayOf(todayKey()).newL.length);
+  if (!met().length) return unseen.slice(0, Math.min(2, Math.max(1, left)));
+  const weak = met().filter(k => lvOf(k) <= 2).length;
+  return unseen.slice(0, Math.min(2, left, Math.max(0, 3 - weak)));
+}
+let homeLine = 'h0';
+function renderHome() {
+  const tk = todayKey(), td = today(), st = streak(), left = 3 - td.done.length;
+  const nm = D.name ? `${D.name}ちゃん、` : '';
+  let text;
+  if (D.note) { text = D.note; homeLine = 'h0'; D.note = ''; save(); }
+  else if (!studied(tk)) { homeLine = st ? 'hs' : pick(LINES); text = nm + (st ? `れんぞく ${st}にち! ` : '') + PHRASES[homeLine]; }
+  else if (left > 0) { homeLine = 'hm'; text = nm + `きょうの ミッション、あと ${left}こ!`; }
+  else { homeLine = 'hc'; text = nm + PHRASES.hc; }
+  $('#mascotLine').textContent = text;
+  $('#chipStreak').textContent = st;
+  $('#chipFruit').textContent = D.fruit;
+  $('#chipGot').textContent = gotCount();
+  $('#navGot').textContent = gotCount();
+  const nw = plannedNew();
+  $('#startSub').innerHTML = nw.length ? `あたらしい もじ ${nw.map(k => `<span class="mini">${k}</span>`).join('')}`
+    : ORDER.some(k => lvOf(k) === 0) ? 'きょうは ふくしゅう。あたらしい もじは つぎの ひに' : 'おぼえた もじの ふくしゅう';
+  $('#missionCard').innerHTML = '<div class="mhead"><b>きょうの ミッション</b><span>ぜんぶ たっせいで 🍓+10 ボーナス</span></div><ul>' +
+    td.ms.map(id => {
+      const m = MISSIONS[id], ok = td.done.includes(id);
+      return `<li class="${ok ? 'done' : ''}"><button data-clip="ms:${id}"><span class="ck">${ok ? '✓' : m.em}</span><span class="mt">${m.text}</span><span class="pt">🍓+5</span></button></li>`;
+    }).join('') + '</ul>';
+  $('#houseSub').textContent = `レベル ${roomLv()} ・ 🍓 ${D.fruit} ・ ${canBuyDaily() ? '🎁 かえるよ! ' : ''}みにいく →`;
+  $('#housePreview').innerHTML = roomSVG({ area: 'room' });
+  const due = totalDays() >= 2 && (!D.lastBackup || Date.now() - D.lastBackup > 7 * 864e5);
+  const ps = $('#btnParents small');
+  ps.textContent = due ? 'バックアップ してね' : 'せってい・きろく';
+  ps.classList.toggle('due', due);
+}
+$('#missionCard').addEventListener('click', e => { const b = e.target.closest('[data-clip]'); if (b) say(b.dataset.clip); });
+$('#btnOwl').addEventListener('click', () => { sfx('tap'); say('p:' + homeLine); });
+$('#mascotLine').addEventListener('click', () => say('p:' + homeLine));
+
+/* ---------- lesson ---------- */
+let S = null;
+// One lesson: new letters (meet the picture and its letter → find "ありの あ" with pictures on the tiles), then reviews
+// weighted toward weak letters, and a word to build once enough letters are known.
+function buildLesson() {
+  const news = plannedNew(), steps = [];
+  news.forEach(k => steps.push({ t: 'intro', k }, { t: 'match', k, n: 2 }));
+  const pool = [...new Set([...met(), ...news])];
+  const tk = todayKey();
+  const lvP = k => news.includes(k) ? 1 : lvOf(k);
+  const weight = k => { const lv = lvP(k); return [25, 25, 16, 9, 4, 1][Math.min(lv, 5)] + (lv >= 3 && lv < 5 && (D.letters[k] || {}).up !== tk ? 8 : 0); };
+  const nRev = 8 - news.length, max = pool.length <= 2 ? 3 : 2, count = {}, rev = [];
+  for (let i = 0; i < nRev; i++) {
+    let cand = pool.filter(k => (count[k] || 0) < max && k !== rev[rev.length - 1]);
+    if (!cand.length) cand = pool.filter(k => (count[k] || 0) < max);
+    if (!cand.length) break;
+    let r = Math.random() * cand.reduce((a, k) => a + weight(k), 0), k = cand[0];
+    for (const c of cand) { r -= weight(c); if (r <= 0) { k = c; break; } }
+    count[k] = (count[k] || 0) + 1; rev.push(k);
+  }
+  rev.forEach(k => steps.push({ t: 'q', k }));
+  const ws = wordsAvail();
+  if (ws.length && rev.length >= 4) { const [w, em] = pick(ws); steps.splice(steps.length - 1, 1, { t: 'word', w, em }); }
+  return steps.map((s, i) => ({ ...s, idx: i }));
+}
+// The picture is the bridge to the letter, and it is taken away step by step as the letter becomes known:
+// match = every tile shows its picture (faint at level 2) · pic = only the question shows the picture ·
+// listen = sound only · read = the letter alone, pick its picture.
+function qType(k) {
+  const lv = lvOf(k), r = Math.random();
+  if (lv <= 2) return 'match';
+  if (lv === 3) return 'pic';
+  if (NOSTART.has(k)) return r < .5 ? 'pic' : 'listen';
+  return r < .35 ? 'pic' : r < .65 ? 'listen' : 'read';
+}
+const nChoices = k => { const lv = lvOf(k); return lv <= 1 ? 2 : lv <= 3 ? 3 : 4; };
+function distract(k, n, pictures) {
+  const lvT = lvOf(k), bad = c => c === k || (lvT < 4 && CONF[k] && CONF[k].has(c)) || (pictures && NOSTART.has(c));
+  const known = shuffle(ORDER.filter(c => lvOf(c) >= 1 && !bad(c)));
+  const other = shuffle(ORDER.filter(c => lvOf(c) === 0 && !bad(c)));
+  let list = [...known, ...other];
+  if (lvT >= 4 && CONF[k]) {
+    const look = shuffle([...CONF[k]].filter(c => lvOf(c) >= 1 && !(pictures && NOSTART.has(c))));
+    if (look.length) list = [look[0], ...list.filter(c => c !== look[0])];
+  }
+  return list.slice(0, n - 1);
+}
+// Every line a lesson can say, in the order it will probably be needed.
+const lessonClips = steps => steps.flatMap(s => s.t === 'word' ? ['m:' + s.w, 'w:' + s.w, ...[...s.w].map(c => 'k:' + c)]
+  : [...(s.t === 'intro' ? ['p:new', 'w:' + K[s.k].w, 'i:' + s.k] : []), 'f:' + s.k, 'x:' + s.k, 'l:' + s.k, 'h:' + s.k, 'w:' + K[s.k].w, 'r:' + s.k]);
+function startLesson() {
+  const steps = buildLesson();
+  S = { steps, pos: 0, first: 0, solved: 0, combo: 0, maxCombo: 0, words: 0, newL: [], got: [], marks: steps.map(() => '') };
+  fetchQ = []; prefetch(lessonClips(steps)); prefetch(COMMON());
+  $('#btnQuit').classList.remove('arm'); $('#btnQuit').textContent = '×';
+  show('Quiz'); step();
+}
+function step() {
+  if (!S) return;
+  if (S.pos >= S.steps.length) return finishLesson();
+  const st = S.cur = S.steps[S.pos];
+  if (st.t === 'q') st.t = qType(st.k);
+  S.locked = false; st.missed = false;
+  $('#choices').innerHTML = ''; $('#actions').innerHTML = ''; $('#combo').textContent = S.combo >= 3 ? `${S.combo}かい つづけて せいかい!` : '';
+  renderDots();
+  ({ intro: showIntro, match: showChoice, listen: showChoice, pic: showChoice, read: showChoice, word: showWord })[st.t](st);
+}
+function renderDots() {
+  $('#dots').innerHTML = S.steps.filter(s => !s.retry).map(s => `<i class="${S.marks[s.idx] || (S.cur && !S.cur.retry && S.cur.idx === s.idx ? 'now' : '')}"></i>`).join('');
+}
+const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5a1 1 0 0 0 1 1h3l4.4 3.7A1 1 0 0 0 13 18.4V5.6a1 1 0 0 0-1.6-.8L7 8.5H4a1 1 0 0 0-1 1Zm13.5-3.3a1 1 0 0 1 1.4 0 8.2 8.2 0 0 1 0 11.6 1 1 0 1 1-1.4-1.4 6.2 6.2 0 0 0 0-8.8 1 1 0 0 1 0-1.4Zm-2.4 2.4a1 1 0 0 1 1.4 0 4.8 4.8 0 0 1 0 6.8 1 1 0 1 1-1.4-1.4 2.8 2.8 0 0 0 0-4 1 1 0 0 1 0-1.4Z"/></svg>';
+// What a parent should read aloud when the device cannot play the voice.
+const readAloud = t => voiceOn() ? '' : `<small>(おうちの方へ:「${t}」と読んであげてください)</small>`;
+function promptOf(st) {
+  if (st.t === 'listen') return ['l:' + st.k];
+  if (st.t === 'match' || st.t === 'pic') return ['f:' + st.k];
+  if (st.t === 'read') return ['p:read'];
+  if (st.t === 'intro') return ['p:new', 'w:' + K[st.k].w, 'i:' + st.k];
+  if (st.t === 'word') return ['m:' + st.w];
+  return [];
+}
+const replay = () => { if (S && S.cur) say(promptOf(S.cur)); };
+$('#btnReplay').addEventListener('click', replay);
+
+function showIntro(st) {
+  const k = st.k, w = K[k].w;
+  if (lvOf(k) === 0) {
+    D.letters[k] = { lv: 1, ok: 0, ng: 0, up: '', intro: todayKey(), m: false };
+    const d = today(); if (!d.newL.includes(k)) d.newL.push(k);
+    S.newL.push(k); save();
+  }
+  $('#qPrompt').innerHTML = 'あたらしい もじ' + readAloud(clipText('i:' + k));
+  $('#stage').innerHTML = `<div class="intro"><button class="intropic" data-clip="w:${w}"><span class="em">${K[k].em}</span><span class="iw">${hl(w, k)}</span></button>` +
+    `<span class="arrow" aria-hidden="true">▼</span><button class="bigkana" data-clip="x:${k}">${k}</button></div>`;
+  $('#actions').innerHTML = '<div class="actions"><button class="bigbtn alt" id="aAgain">🔊 もういちど</button><button class="bigbtn" id="aNext">つぎへ ▶</button></div>';
+  $('#aAgain').onclick = () => say('i:' + k);
+  $('#aNext').onclick = () => { sfx('tap'); S.marks[st.idx] = 'ok'; S.pos++; step(); };
+  sfx('pop'); say(promptOf(st));
+}
+$('#stage').addEventListener('click', e => { const b = e.target.closest('[data-clip]'); if (b) say(b.dataset.clip); });
+
+const hl = (w, k) => w.replace(k, `<b>${k}</b>`);
+function showChoice(st) {
+  const k = st.k, n = st.retry ? 2 : st.n || nChoices(k), pics = st.t === 'read', w = K[k].w;
+  const opts = shuffle([k, ...distract(k, n, pics)]);
+  prefetch(opts.flatMap(c => ['x:' + c, 'w:' + K[c].w]));
+  if (st.t === 'match' || st.t === 'pic') {
+    $('#qPrompt').innerHTML = `「${w}」の「${k}」は どれ?` + readAloud(clipText('f:' + k));
+    $('#stage').innerHTML = `<button class="picbig" data-clip="x:${k}" aria-label="${w}">${K[k].em}</button>` +
+      (st.t === 'match' ? `<div class="wordlbl">${hl(w, k)}</div>` : '');
+  } else if (st.t === 'listen') {
+    $('#qPrompt').innerHTML = 'きこえた もじは どれ?' + readAloud(clipText('l:' + k));
+    $('#stage').innerHTML = `<button class="speaker" id="spk" aria-label="もういちど きく">${SPEAKER}</button>`;
+    $('#spk').onclick = replay;
+  } else {
+    $('#qPrompt').innerHTML = 'この もじで はじまる のは どれ?' + readAloud('この文字で始まるのはどれ?');
+    $('#stage').innerHTML = `<div class="kanabig">${k}</div>`;
+  }
+  // On match tiles each letter carries its own picture, so a child who knows only the pictures can still answer — and sees the letter beside it.
+  const faint = st.t === 'match' && !st.retry && lvOf(k) >= 2 ? ' faint' : '';
+  $('#choices').style.setProperty('--cols', opts.length === 3 ? 3 : 2);
+  $('#choices').innerHTML = opts.map(c => pics
+    ? `<button class="ch p" data-v="${c}" aria-label="${K[c].w}">${K[c].em}</button>`
+    : st.t === 'match'
+      ? `<button class="ch k withpic" data-v="${c}"><span class="te${faint}">${K[c].em}</span><span>${c}</span></button>`
+      : `<button class="ch k" data-v="${c}">${c}</button>`).join('');
+  say(promptOf(st));
+}
+function showWord(st) {
+  const ls = [...st.w];
+  st.fill = 0;
+  const extra = shuffle(met().filter(c => !ls.includes(c))).slice(0, ls.length <= 2 ? 2 : 1);
+  $('#qPrompt').innerHTML = 'ことばを つくろう' + readAloud(`${st.w}、を作ってね`);
+  $('#stage').innerHTML = `<button class="picbig" data-clip="w:${st.w}" aria-label="${st.w}">${st.em}</button>` +
+    `<div class="wslots">${ls.map((_, i) => `<span class="wslot${i ? '' : ' cur'}"></span>`).join('')}</div>`;
+  const tiles = shuffle([...ls, ...extra]);
+  $('#choices').style.setProperty('--cols', tiles.length > 4 ? 3 : tiles.length);
+  $('#choices').innerHTML = tiles.map(c => `<button class="ch t" data-v="${c}">${c}</button>`).join('');
+  say(promptOf(st));
+}
+const pop = em => { const el = $('#pop'); el.textContent = em; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
+$('#choices').addEventListener('click', e => {
+  const b = e.target.closest('.ch');
+  if (!b || !S || S.locked || b.disabled) return;
+  const st = S.cur, v = b.dataset.v;
+  if (st.t === 'word') return wordTap(st, b, v);
+  if (v === st.k) { b.classList.add('ok'); [...$('#choices').children].forEach(x => { x.classList.remove('hint'); }); return success(st); }
+  b.classList.add('ng'); b.disabled = true; miss(st, v);
+});
+// A wrong answer never ends the question: the right tile lights up and the child taps it to go on.
+function miss(st, v) {
+  sfx('ng');
+  if (!st.missed) {
+    st.missed = true; S.combo = 0; $('#combo').textContent = '';
+    if (!st.retry) { S.solved++; D.solved++; S.marks[st.idx] = 'ng'; gradeLetter(st.k, false); S.steps.push({ t: 'match', k: st.k, retry: true, idx: S.steps.length }); save(); renderDots(); }
+  }
+  $(`#choices .ch[data-v="${st.k}"]`)?.classList.add('hint');
+  if (st.t === 'read') say(['p:korewa', 'w:' + K[v].w, 'r:' + st.k]);
+  else say(['p:korewa', 'x:' + v, 'h:' + st.k]);
+}
+async function success(st) {
+  S.locked = true;
+  if (!st.missed) {
+    S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+    if (!st.retry) {
+      S.solved++; S.first++; D.solved++; D.correct++; S.marks[st.idx] = 'ok';
+      if (gradeLetter(st.k, true)) S.got.push(st.k);
+      save();
+    }
+  }
+  renderDots();
+  sfx('ok'); pop(K[st.k].em);
+  const my = S;
+  await Promise.race([say([st.missed ? 'p:soso' : 'p:ok' + R(0, 4), st.t === 'read' ? 'w:' + K[st.k].w : 'x:' + st.k]), wait(3600)]);
+  await wait(250);
+  if (S === my) { S.pos++; step(); }
+}
+async function wordTap(st, b, v) {
+  const ls = [...st.w], need = ls[st.fill];
+  if (v !== need) {
+    sfx('ng'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    if (!st.missed) { st.missed = true; S.combo = 0; }
+    [...$('#choices').children].find(x => !x.classList.contains('used') && x.dataset.v === need)?.classList.add('hint');
+    say(['p:tsugi', 'k:' + need]);
+    return;
+  }
+  b.classList.add('used'); b.disabled = true;
+  [...$('#choices').children].forEach(x => x.classList.remove('hint'));
+  const slots = document.querySelectorAll('.wslot');
+  slots[st.fill].textContent = v; slots[st.fill].classList.add('on'); slots[st.fill].classList.remove('cur');
+  st.fill++;
+  if (st.fill < ls.length) { slots[st.fill].classList.add('cur'); sfx('tap'); say('k:' + v); return; }
+  S.locked = true;
+  S.solved++; D.solved++; S.words++;
+  if (!st.missed) { S.first++; D.correct++; S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); }
+  S.marks[st.idx] = st.missed ? 'ng' : 'ok'; save(); renderDots();
+  sfx('fan'); pop('🎉');
+  const my = S;
+  await Promise.race([say(['w:' + st.w, 'p:dekita']), wait(3200)]);
+  await wait(300);
+  if (S === my) { S.pos++; step(); }
+}
+
+// Quitting takes two taps so a stray tap does not end the lesson.
+let quitTimer = 0;
+$('#btnQuit').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!b.classList.contains('arm')) {
+    b.classList.add('arm'); b.textContent = 'おわる?';
+    clearTimeout(quitTimer); quitTimer = setTimeout(() => { b.classList.remove('arm'); b.textContent = '×'; }, 3000);
+    return;
+  }
+  clearTimeout(quitTimer); S = null; sayToken++; hush();
+  renderHome(); show('Home');
+});
+
+/* ---------- results ---------- */
+function finishLesson() {
+  const r = reward({ correct: S.first, solved: S.solved, combo: S.maxCombo, words: S.words, newL: S.newL, got: S.got });
+  const rc = S.got.length ? 'res3' : pick(['res0', 'res1', 'res2']);
+  $('#resMsg').textContent = PHRASES[rc];
+  $('#resScore').innerHTML = S.solved ? `<span class="num">${S.solved}</span>もん ちゅう <span class="num">${S.first}</span>もん 1かいめで せいかい` : '';
+  const tiles = (ks, cls) => `<div class="tilerow">${ks.map((k, i) => `<button class="tile${cls}" data-clip="i:${k}" style="animation-delay:${i * .15}s"><span class="tk">${k}</span><span class="te">${K[k].em}</span></button>`).join('')}</div>`;
+  $('#resLetters').innerHTML = (S.newL.length ? `<p class="reslabel">きょう あった もじ</p>${tiles(S.newL, '')}` : '') +
+    (S.got.length ? `<p class="reslabel">🌸 おぼえた!</p>${tiles(S.got, ' got')}` : '');
+  $('#resGains').innerHTML = gainsHTML(r);
+  lastGrew = !!r.grew;
+  $('#btnSeeHouse').hidden = false;
+  $('#btnSeeHouse').textContent = 'おへやで おかいもの';
+  show('Result');
+  sfx('fan'); confetti();
+  say(['p:' + rc, 'p:fruit', r.grew ? 'p:grew' : null, r.garden ? 'p:niwa' : null, r.gifts.length ? 'p:gift' : null, canBuyDaily() ? 'p:kaeru' : null]);
+}
+$('#resLetters').addEventListener('click', e => { const b = e.target.closest('[data-clip]'); if (b) say(b.dataset.clip); });
+$('#btnAgain').addEventListener('click', () => { sfx('tap'); startLesson(); });
+$('#btnHome').addEventListener('click', () => { renderHome(); show('Home'); if (canBuyDaily()) say('p:kaeru'); });
+$('#btnStart').addEventListener('click', () => { sfx('tap'); startLesson(); });
+$('#btnSeeHouse').addEventListener('click', () => { editMode = false; viewArea = 'room'; renderHouse(null, lastGrew); show('House'); });
+
+/* ---------- my room: shop, arranging ---------- */
+let editMode = false, shopTab = 'furn', drag = null, lastGrew = false;
+const TABS = { room: [['furn', 'かぐ・どうぶつ'], ['deco', 'かべ・ゆか']], garden: [['flower', 'はな・そだてる'], ['play', 'あそぶ・どうぶつ']] };
+const shopOrder = SHOP.map((s, i) => [s, i]).sort((p, q) => (p[0].gift ? 99 : p[0].lv) - (q[0].gift ? 99 : q[0].lv) || p[1] - q[1]).map(p => p[0]);
+const shopItems = tab => tab === 'furn' ? shopOrder.filter(it => (!it.g || (it.both && gardenOpen())) && !it.multi) : tab === 'flower' ? shopOrder.filter(it => it.multi) : shopOrder.filter(it => (it.g && !it.multi) || it.both);
+// Something cheap (🍓30 or less, the "daily" band) that the child can buy right now: the reward for today.
+function canBuyDaily() {
+  const lv = houseLv(totalDays());
+  if (gardenOpen() && SHOP.some(it => it.multi && D.fruit >= it.price)) return true;
+  return [...SHOP, ...DECO].some(it => !it.multi && !it.gift && !owns(it.id) && it.price <= 30 && it.lv <= lv && D.fruit >= it.price && (!it.g || gardenOpen()));
+}
+function renderRoomScene(fresh) {
+  $('#roomWrap').innerHTML = roomSVG({ edit: editMode, drag: drag && drag.moved ? drag : null, fresh });
+  $('#roomWrap').classList.toggle('editing', editMode);
+  $('#roomWrap').classList.toggle('garden', viewArea === 'garden');
+  $('#gBox').hidden = !(editMode && viewArea === 'garden');
+}
+function renderHouse(newId, grown) {
+  const days = totalDays(), lv = houseLv(days), next = HOUSE_LV[lv], garden = viewArea === 'garden';
+  if (garden && !gardenOpen()) viewArea = 'room';
+  const tabs = TABS[viewArea]; if (!tabs.some(t => t[0] === shopTab)) shopTab = tabs[0][0];
+  $('#areaBar').hidden = !gardenOpen();
+  document.querySelectorAll('#areaBar .tab').forEach(t => t.classList.toggle('on', t.dataset.area === viewArea));
+  $('#houseTitle').textContent = viewArea === 'garden' ? 'わたしの おにわ' : 'わたしの おへや';
+  renderRoomScene(newId);
+  $('#roomWrap').classList.toggle('grown', !!grown);
+  $('#btnArrange').textContent = editMode ? 'できた!' : 'もようがえ';
+  $('#btnArrange').classList.toggle('on', editMode);
+  $('#arrangeHint').hidden = !editMode;
+  $('#arrangeHint').textContent = viewArea === 'garden' ? 'ものを ゆびで ひっぱると うごくよ。はなは 「はこ」に ひっぱると しまえるよ。おわったら「できた!」を おしてね。' : 'かぐを ゆびで ひっぱると うごくよ。ちょんと おすと むきが かわるよ。おわったら「できた!」を おしてね。';
+  if (viewArea === 'garden') {
+    const gn = gardenN(), ng = days < 20 ? 20 : days < 30 ? 30 : 0, lo = days < 20 ? 7 : days < 30 ? 20 : 30;
+    $('#lvLabel').innerHTML = `おにわ <span class="num">${gn}×${gn}</span>`;
+    $('#houseName').textContent = '';
+    $('#houseBar').style.width = ng ? Math.round((days - lo) / (ng - lo) * 100) + '%' : '100%';
+    $('#houseNext').textContent = ng ? `あと ${ng - days}にち おけいこすると おにわが ひろく なるよ(いままで ${days}にち)` : 'おにわが いちばん ひろく なったよ!';
+  } else {
+    $('#lvLabel').innerHTML = `おへや レベル <span class="num">${lv}</span>`;
+    $('#houseName').textContent = HOUSE_LV[lv - 1].name;
+    $('#houseBar').style.width = next ? Math.round((days - HOUSE_LV[lv - 1].d) / (next.d - HOUSE_LV[lv - 1].d) * 100) + '%' : '100%';
+    $('#houseNext').textContent = next ? `あと ${next.d - days}にち おけいこすると おへやが ひろく なるよ(いままで ${days}にち)` : 'ゆめの おへやが かんせい! すごい!';
+  }
+  $('#fruitNow').textContent = D.fruit;
+  $('#shopTabs').innerHTML = tabs.map(([k, n]) => `<button class="tab${k === shopTab ? ' on' : ''}" data-tab="${k}">${n}</button>`).join('');
+  const card = (it, kind, visual) => {
+    const have = !it.multi && owns(it.id), locked = !have && (it.gift || it.lv > lv);
+    let cls = '', label;
+    if (have && kind === 'furn') {
+      const stored = D.room.stored.includes(it.id), here = itemArea(it) === viewArea;
+      cls = here ? ' have' : ' stored';
+      label = stored ? 'しまってある(おすと だす)' : here ? 'おいてある(おすと しまう)' : `${viewArea === 'garden' ? 'おへや' : 'おにわ'}に ある(おすと ここに おく)`;
+    }
+    else if (have) { const using = D.room[kind] === it.key; cls = using ? ' have' : ' stored'; label = using ? 'つかって いるよ' : 'おすと つかう'; }
+    else if (it.gift) { cls = ' locked'; label = `${it.gift}もじ おぼえると もらえる`; }
+    else if (locked) { cls = ' locked'; label = it.g ? `おにわ レベル${it.lv}で かえる` : `おへやレベル${it.lv}で かえる`; }
+    else { label = '🍓 ' + it.price; if (it.multi) { const n = D.garden.plants.filter(p => p.t === it.id).length + (D.garden.boxed[it.id] || 0); if (n) label += `(いま ${n}こ)`; } }
+    const disabled = !have && (locked || D.fruit < it.price);
+    const buy = !have && !locked && !disabled && !it.gift && it.price <= 30 ? ' buy' : '';
+    return `<button class="item${cls}${buy}" data-id="${it.id}" data-kind="${kind}" ${disabled ? 'disabled' : ''}>${locked ? '<span class="thumb em">' + (it.gift ? '🎁' : '🔒') + '</span>' : visual}<b>${it.name}</b><span class="price">${label}</span></button>`;
+  };
+  let html = '';
+  if (shopTab === 'flower') html += Object.entries(D.garden.boxed).filter(([, n]) => n > 0).map(([t, n]) => {
+    const it = SHOP.find(s => s.id === t); return `<button class="item stored" data-box="${t}"><span class="thumb em">${t === 'seed' ? '🌰' : FLOWER[t]}</span><b>${it.name}</b><span class="price">しまってある ${n}こ(おすと だす)</span></button>`;
+  }).join('');
+  html += shopTab === 'deco' ? DECO.map(it => card(it, it.kind, `<span class="swatch" style="background:${swatchCSS(it)}"></span>`)).join('')
+    : shopItems(shopTab).map(it => card(it, 'furn', `<span class="thumb">${thumbSVG(it)}</span>`)).join('');
+  $('#shop').innerHTML = html;
+}
+$('#btnHouse').addEventListener('click', () => { sfx('tap'); editMode = false; viewArea = 'room'; renderHouse(); show('House'); });
+$('#shopTabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; shopTab = t.dataset.tab; renderHouse(); });
+$('#areaBar').addEventListener('click', e => {
+  const t = e.target.closest('[data-area]'); if (!t || t.dataset.area === viewArea) return;
+  viewArea = t.dataset.area; editMode = false; sfx('tap'); renderHouse();
+  let gn = null;
+  if (viewArea === 'garden') { let top = -1; D.garden.plants.forEach(pl => { if (pl.t === 'seed') { const s = seedStage(pl); if (s > (pl.s || 0)) { top = Math.max(top, s); pl.s = s; } } }); if (top >= 1) { save(); gn = 'p:' + (top >= 2 ? 'berry' : 'sprout'); } }
+  say(['p:' + (viewArea === 'garden' ? 'toniwa' : 'toheya'), gn]);
+});
+$('#btnArrange').addEventListener('click', () => { editMode = !editMode; sfx('tap'); renderHouse(); });
+$('#shop').addEventListener('click', e => {
+  const bx = e.target.closest('[data-box]');
+  if (bx) {
+    const t = bx.dataset.box;
+    if (!(D.garden.boxed[t] > 0)) return;
+    const pos = autoPos({ id: 'pl:new', w: 1, d: 1, parts: [] }, gardenN(), roomLv(), 'garden');
+    if (!pos) { say('p:gfull'); return; }
+    D.garden.boxed[t]--; D.garden.plants.push({ u: ++D.garden.seq, t, x: pos.x, y: pos.y, p: totalDays(), s: 0 });
+    save(); sfx('tap'); renderHouse(); return;
+  }
+  const b = e.target.closest('.item');
+  if (!b || b.disabled) return;
+  const id = b.dataset.id, kind = b.dataset.kind;
+  const it = kind === 'furn' ? SHOP.find(x => x.id === id) : DECO.find(x => x.id === id);
+  if (!it.multi && owns(id)) {
+    if (kind === 'furn') {
+      const st = D.room.stored, here = itemArea(it) === viewArea && !st.includes(id);
+      if (here) { st.push(id); delete D.room.iso[id]; delete D.garden.iso[id]; }
+      else if (!placeNew(it, it.both ? viewArea : undefined)) { say(viewArea === 'garden' ? 'p:gfull' : 'p:full'); return; }
+    } else D.room[kind] = it.key;
+    save(); sfx('tap'); renderHouse(); return;
+  }
+  if (!b.classList.contains('arm')) {
+    renderHouse();
+    const nb = document.querySelector(`#shop .item[data-id="${CSS.escape(id)}"]`);
+    nb.classList.add('arm'); nb.querySelector('.price').textContent = 'もう1かい おすと かえるよ';
+    sfx('tap'); say(['n:' + id, 'p:buy2']); return;
+  }
+  if (D.fruit < it.price) return;
+  D.fruit -= it.price;
+  let fit = true;
+  if (it.multi) fit = addPlant(id);
+  else { D.items.push(id); if (kind === 'furn') fit = placeNew(it, it.both ? viewArea : undefined); else D.room[kind] = it.key; }
+  save();
+  renderHouse(kind === 'furn' && !it.multi ? id : null); window.scrollTo(0, 0);
+  sfx('fan'); confetti(); say(['n:' + id, id === 'seed' && fit ? 'p:plant' : 'p:bought', fit ? null : (it.g || it.multi ? 'p:gfull' : 'p:full')]);
+});
+// Arranging: drag to move (snaps to tiles, or slides along a wall), tap to turn. Positions are kept in tile units.
+function svgPt(ev) {
+  const svg = $('#roomWrap svg'); if (!svg) return null;
+  const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+const floorPt = p => ({ x: (p.x / (TW / 2) + p.y / (TH / 2)) / 2, y: (p.y / (TH / 2) - p.x / (TW / 2)) / 2 });
+$('#roomWrap').addEventListener('pointerdown', ev => {
+  if (!editMode) return;
+  const g = ev.target.closest('[data-id]'); if (!g) return;
+  ev.preventDefault();
+  const it = getItem(g.dataset.id); if (!it || !posOf(it.id)) return;
+  const cur = { ...posOf(it.id) }, p = svgPt(ev);
+  if (!p) return;
+  drag = { id: it.id, it, orig: cur, pos: cur, ok: true, moved: false, cx: ev.clientX, cy: ev.clientY };
+  if (!isWall(it)) { const f = floorPt(p); drag.ox = f.x - cur.x; drag.oy = f.y - cur.y; }
+  try { $('#roomWrap').setPointerCapture(ev.pointerId); } catch (_) {}
+});
+$('#roomWrap').addEventListener('pointermove', ev => {
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(ev.clientX - drag.cx, ev.clientY - drag.cy) < 8) return;
+  const p = svgPt(ev); if (!p) return;
+  const it = drag.it, N = areaN(), lv = roomLv();
+  let np;
+  if (isWall(it)) {
+    const wall = p.x >= 0 ? 'B' : 'L', raw = Math.abs(p.x) / (TW / 2) - it.w / 2;
+    np = { wall, a: Math.max(0, Math.min(N - it.w, Math.round(raw * 2) / 2)) };
+  } else {
+    const f = floorPt(p), [w, d] = foot(it, drag.orig);
+    np = { x: Math.max(0, Math.min(N - w, Math.round(f.x - drag.ox))), y: Math.max(0, Math.min(N - d, Math.round(f.y - drag.oy))), r: drag.orig.r || 0 };
+  }
+  const same = drag.moved && JSON.stringify(np) === JSON.stringify(drag.pos);
+  drag.moved = true; drag.pos = np; drag.ok = posOK(it, np, N, lv, it.id);
+  if (it.plant) { const br = $('#gBox').getBoundingClientRect(); $('#gBox').classList.toggle('over', ev.clientX >= br.left && ev.clientX <= br.right && ev.clientY >= br.top && ev.clientY <= br.bottom); }
+  if (!same) renderRoomScene();
+});
+function endDrag(ev) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  const box = $('#gBox'), r = box.getBoundingClientRect();
+  box.classList.remove('over');
+  const inBox = d.it.plant && !box.hidden && ev && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+  if (d.moved) {
+    if (inBox) { boxPlant(d.id); save(); sfx('pop'); renderHouse(); return; }
+    if (d.ok) { setPos(d.id, d.pos); save(); sfx('tap'); } else { sfx('ng'); say('p:cant'); }
+  } else if (!isWall(d.it) && d.it.w !== d.it.d) {
+    const np = { ...d.orig, r: d.orig.r ? 0 : 1 };
+    if (posOK(d.it, np, areaN(), roomLv(), d.id)) { setPos(d.id, np); save(); sfx('pop'); } else { sfx('ng'); say('p:cant'); }
+  }
+  renderRoomScene();
+}
+$('#roomWrap').addEventListener('pointerup', endDrag);
+$('#roomWrap').addEventListener('pointercancel', () => endDrag(null));
+
+/* ---------- hiragana board ---------- */
+let boardSel = 'あ';
+function renderBoard() {
+  const k = boardSel;
+  $('#bPrev').innerHTML = `<span class="bk">${k}</span><span class="bw"><span class="em">${K[k].em}</span><span>${K[k].w}</span></span>`;
+  $('#board').innerHTML = ROWS.map(row => row.map(c => {
+    if (!c) return '<span class="bt blank"></span>';
+    const L = D.letters[c], state = L && L.m ? 'got' : L && L.lv ? 'learn' : 'no';
+    return `<button class="bt ${state}${c === k ? ' sel' : ''}" data-k="${c}" aria-label="${c}"><span class="bk">${c}</span>` +
+      (state === 'learn' ? `<span class="bd">${dotsOf(L.lv)}</span>` : '') + (state !== 'no' ? `<span class="bem">${K[c].em}</span>` : '') + '</button>';
+  }).join('')).join('');
+}
+$('#board').addEventListener('click', e => { const b = e.target.closest('.bt[data-k]'); if (!b) return; boardSel = b.dataset.k; renderBoard(); say('i:' + boardSel); });
+$('#bPrev').addEventListener('click', () => say('i:' + boardSel));
+$('#btnBoard').addEventListener('click', () => {
+  sfx('tap'); const m = met(); boardSel = m.length ? m[m.length - 1] : 'あ'; renderBoard(); show('Board');
+  const d = today();
+  if (!d.board) {
+    d.board = true; const gains = []; sweepMissions(d, gains);
+    const sum = gains.reduce((a, g) => a + g[1], 0);
+    if (sum) { D.fruit += sum; sfx('fan'); say('p:mdone'); }
+    save();
+  }
+});
+
+/* ---------- calendar ---------- */
+let calM = new Date();
+function renderCalendar() {
+  const y = calM.getFullYear(), mo = calM.getMonth(), tk = todayKey();
+  $('#calTitle').textContent = `${y}ねん ${mo + 1}がつ`;
+  $('#calStreak').textContent = streak();
+  $('#calBest').textContent = D.bestStreak;
+  $('#calDays').textContent = totalDays();
+  let h = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'].map(w => `<span class="dow">${w}</span>`).join('');
+  h += '<span class="cday blank"></span>'.repeat(new Date(y, mo, 1).getDay());
+  const last = new Date(y, mo + 1, 0).getDate();
+  for (let n = 1; n <= last; n++) {
+    const k = dkey(new Date(y, mo, n)), x = dayOf(k), on = studied(k);
+    h += `<span class="cday${on ? (x.all ? ' all' : ' done') : ''}${k === tk ? ' today' : ''}"><span class="dn">${n}</span><span class="mk">${x.all ? '★' : on ? '◎' : ''}</span></span>`;
+  }
+  $('#cal').innerHTML = h;
+  $('#trophies').innerHTML = BADGES.map(b => `<div class="trophy ${D.badges.includes(b.id) ? 'have' : 'no'}"><span class="em">${b.em}</span><small>${b.name}</small></div>`).join('');
+}
+$('#btnCalendar').addEventListener('click', () => { calM = new Date(); calM.setDate(1); renderCalendar(); show('Calendar'); });
+$('#calPrev').addEventListener('click', () => { calM.setMonth(calM.getMonth() - 1); renderCalendar(); });
+$('#calNext').addEventListener('click', () => { calM.setMonth(calM.getMonth() + 1); renderCalendar(); });
+
+/* ---------- parents ---------- */
+// Status line for parents (and for reporting problems): whether the voice file loaded, which way it last played, the last error.
+function voiceInfo() {
+  const how = { file: 'ファイル', blob: 'blob', webaudio: 'WebAudio', tts: '端末の よみあげ' }[VOICE.last] || 'まだ ならしていません';
+  const log = VOICE.log.length ? ` ・ きろく: ${VOICE.log.join(' / ')}` : '';
+  const line = VOICE.failed ? `こえファイルを よみこめませんでした${log}` : !VOICE.ready ? 'こえを よみこみ中です…'
+    : `こえ: VOICEVOX:ずんだもん ・ さいごの さいせい: ${how}${log}${AC ? ` ・ WebAudio: ${AC.state}` : ''}`;
+  const el = $('#voiceInfo'); if (el) el.textContent = line;
+  const bd = $('#voiceBadge'); if (bd) bd.textContent = VOICE.failed ? '🔇' : !VOICE.ready ? '🔊 じゅんびちゅう' : '';
+}
+function renderParents() {
+  const m = met();
+  $('#stMet').textContent = m.length;
+  $('#stGot').textContent = gotCount();
+  $('#stRate').textContent = D.solved ? Math.round(D.correct / D.solved * 100) + '%' : '-';
+  const weak = m.map(k => ({ k, ...D.letters[k] })).filter(x => x.ng >= 2).sort((a, b) => b.ng / (b.ok + b.ng) - a.ng / (a.ok + a.ng)).slice(0, 5);
+  $('#weakLine').textContent = weak.length ? `まちがえやすい文字: ${weak.map(x => `${x.k}(${x.ng}回)`).join('、')}` : m.length ? 'まちがえやすい文字は まだ ありません。' : 'まだ おけいこの記録がありません。';
+  $('#kTable').innerHTML = '<tbody>' + ROWS.map(row => `<tr><th>${row[0]}行</th>${row.map(c => {
+    if (!c) return '<td class="e"></td>';
+    const L = D.letters[c];
+    return `<td class="${L && L.m ? 'g' : ''}"><span class="k">${c}</span><span class="lv">${dotsOf(L ? L.lv : 0)}</span><span class="c">${L ? `${L.ok}/${L.ng}` : '-'}</span></td>`;
+  }).join('')}</tr>`).join('') + '</tbody>';
+  $('#stStreak').textContent = streak();
+  $('#stBest').textContent = D.bestStreak;
+  $('#stDays').textContent = totalDays();
+  const rows = [], d = new Date();
+  for (let i = 0; i < 14; i++) {
+    const x = dayOf(dkey(d));
+    rows.push(`<tr><td>${d.getMonth() + 1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]})</td><td>${x.sets || '-'}</td><td class="kana">${x.newL.join(' ') || '-'}</td><td>${x.solved || '-'}</td>` +
+      `<td>${x.solved ? Math.round(x.correct / x.solved * 100) + '%' : '-'}</td><td>${x.all ? '3/3 ★' : x.done.length ? x.done.length + '/3' : '-'}</td></tr>`);
+    d.setDate(d.getDate() - 1);
+  }
+  $('#dayTable').innerHTML = '<thead><tr><th>日付</th><th>回数</th><th>新しい文字</th><th>問題</th><th>正答率</th><th>ミッション</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
+  renderBackup();
+  setCloud(cloud.status);
+  voiceInfo();
+  $('#kidName').value = D.name || '';
+  $('#optSound').checked = D.sound;
+  $('#optVoice').checked = D.voice;
+  $('#optTts').checked = !!D.ttsOnly;
+  $('#optRate').value = String(D.rate);
+  $('#optNew').value = String(D.newPerDay);
+  $('#btnReset').textContent = 'きろくを けす';
+  delete $('#btnReset').dataset.arm;
+}
+$('#btnParents').addEventListener('click', () => { renderParents(); show('Parents'); });
+$('#kidName').addEventListener('change', e => { D.name = e.target.value.trim(); save(); });
+$('#optSound').addEventListener('change', e => { D.sound = e.target.checked; save(); });
+$('#optVoice').addEventListener('change', e => { D.voice = e.target.checked; save(); });
+$('#optRate').addEventListener('change', e => { D.rate = +e.target.value; save(); say('p:test'); });
+$('#optNew').addEventListener('change', e => { D.newPerDay = +e.target.value; save(); });
+// The test forgets what failed before, so every way of playing gets a fresh try. Its result is kept in the saved data
+// (one entry per device, the latest few), so it can be read back without the parent copying anything.
+function keepDiag(kind) {
+  const ua = navigator.userAgent, dev = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : 'PC';
+  const list = (D.diag || []).filter(x => x.dev !== dev || x.kind !== kind);
+  list.push({ dev, kind, at: new Date().toLocaleString('ja-JP'), line: $('#voiceInfo').textContent, ua: ua.slice(0, 160), ac: AC ? AC.state : 'none', tts: tts.ok });
+  D.diag = list.slice(-6); save();
+}
+$('#btnTtsTest').addEventListener('click', () => { hush(); ttsSay(clipText('p:test')).then(ok => { voiceInfo(); keepDiag(ok ? 'tts' : 'tts-none'); }); });
+$('#optTts').addEventListener('change', e => { D.ttsOnly = e.target.checked; save(); });
+$('#btnVoiceTest').addEventListener('click', () => {
+  const was = D.voice; D.voice = true; VOICE.fails = {}; VOICE.mode = ''; VOICE.log = []; voiceInfo();
+  say('p:test').then(() => { D.voice = was; voiceInfo(); keepDiag('test'); });
+});
+$('#btnReset').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'ほんとうに けす?(もう1かい おす)'; return; }
+  D = { ...fresh(), sound: D.sound, voice: D.voice, rate: D.rate, newPerDay: D.newPerDay, name: D.name };
+  save(); renderParents();
+});
+document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => { editMode = false; drag = null; renderHome(); show('Home'); }));
+
+/* ---------- backup & restore ---------- */
+function toCode() {
+  let bin = '';
+  new TextEncoder().encode(JSON.stringify(D)).forEach(x => { bin += String.fromCharCode(x); });
+  return 'HIRA1:' + btoa(bin);
+}
+function fromCode(t) {
+  t = t.trim();
+  if (t.startsWith('{')) return JSON.parse(t);
+  const m = t.match(/HIRA1:([A-Za-z0-9+/=\s]+)/);
+  if (!m) throw new Error('no code');
+  const bin = atob(m[1].replace(/\s/g, ''));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+}
+let pending = null;
+// Home-screen app build (no cloud save): say the records live only on this device, whether the browser
+// keeps them when space runs low, and which app version is running. With cloud save on nothing changes.
+function cloudOff() { try { return cloud.status === 'off'; } catch (e) { return false; } }
+function showPersist() {
+  const el = $('#bkPersist'), note = $('#bkNote'), ver = $('#bkVer');
+  if (note.dataset.cloudText === undefined) note.dataset.cloudText = note.textContent;
+  const off = cloudOff();
+  note.textContent = off
+    ? '記録はこの端末の中だけに保存されます(ほかの端末とは同期しません)。月に1回、「コードをコピー」をしてメモに貼っておいてください。端末をなくしたり初期化したりしても、そのコードから戻せます。'
+    : note.dataset.cloudText;
+  el.textContent = ''; el.hidden = true;
+  try {
+    if (off && navigator.storage && navigator.storage.persisted) {
+      navigator.storage.persisted().then(p => {
+        if (!cloudOff()) return;
+        el.textContent = p ? 'この端末の中に、消されにくい形で保存されています。'
+          : 'この端末の空き容量が少ないと、記録が消されることがあります。月に1回はバックアップをしてください。';
+        el.hidden = false;
+      }).catch(() => {});
+    }
+  } catch (e) {}
+  const vm = document.querySelector('meta[name="hiragana-pwa-version"]');
+  ver.textContent = ''; ver.hidden = true;
+  if (!vm) return;
+  ver.textContent = 'アプリの版: ' + vm.content; ver.hidden = false;
+  try {
+    caches.keys().then(keys => {
+      if (keys.filter(k => k.startsWith('hiragana-house-')).length !== 1) ver.textContent = 'アプリの版: ' + vm.content + '(更新中)';
+    }).catch(() => {});
+  } catch (e) {}
+}
+function renderBackup() {
+  const lb = D.lastBackup;
+  $('#bkStatus').textContent = lb ? `最後のバックアップ: ${new Date(lb).toLocaleDateString('ja-JP')}(${Math.floor((Date.now() - lb) / 864e5)}日前)` : 'まだバックアップしていません。';
+  showPersist();
+  pending = null;
+  $('#bkLoad').textContent = 'このコードで戻す';
+  $('#bkMsg').textContent = '';
+}
+function backedUp(msg) { D.lastBackup = Date.now(); save(); renderBackup(); $('#bkInfo').textContent = msg; }
+async function copyCode() {
+  const code = toCode();
+  try { await navigator.clipboard.writeText(code); backedUp('コードをコピーしました。LINEやメモに貼り付けて保存してください。'); }
+  catch (e) {
+    $('#bkText').value = code; $('#bkText').closest('details').open = true; $('#bkText').select();
+    $('#bkInfo').textContent = 'コピーできなかったので、下の欄の文字を長押ししてコピーしてください。';
+  }
+}
+$('#bkCopy').addEventListener('click', copyCode);
+$('#bkSave').addEventListener('click', async () => {
+  const code = toCode(), name = `hiragana-house-backup-${todayKey()}.txt`;
+  try {
+    const dl = window.claude && window.claude.use ? await claude.use('downloads') : null;
+    if (dl) { await dl.save({ filename: name, data: code }); return backedUp('バックアップを保存しました。'); }
+  } catch (e) {
+    if (e && e.code === 'declined') return;
+    if (e && e.code === 'rate_limited') { $('#bkInfo').textContent = '少し待ってから、もう一度押してください。'; return; }
+  }
+  try {
+    const file = new File([code], name, { type: 'text/plain' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'ひらがなハウス バックアップ' });
+      return backedUp('バックアップを保存しました。');
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  copyCode();
+});
+function prepRestore() {
+  try {
+    const o = fromCode($('#bkText').value);
+    if (!o || typeof o !== 'object' || !o.letters || !o.days) throw new Error('bad');
+    pending = o;
+    const days = Object.values(o.days).filter(x => x.sets > 0).length, got = Object.values(o.letters).filter(x => x.m).length;
+    $('#bkMsg').textContent = `見つかったデータ: 学習${days}日・覚えた文字${got}こ・🍓${o.fruit || 0}。今の記録はこのデータで上書きされます。`;
+    $('#bkLoad').textContent = 'ほんとうに戻す(もう1回おす)';
+  } catch (e) {
+    pending = null; $('#bkLoad').textContent = 'このコードで戻す';
+    $('#bkMsg').textContent = 'コードを読み取れませんでした。HIRA1: から始まる文字を、最後まですべて貼り付けてください。';
+  }
+}
+$('#bkLoad').addEventListener('click', () => {
+  if (!pending) return prepRestore();
+  D = { ...migrate(pending), sound: D.sound };
+  save(); renderParents();
+  $('#bkMsg').textContent = 'バックアップから もとに戻しました!';
+  $('#bkText').closest('details').open = true;
+});
+$('#bkText').addEventListener('input', () => { pending = null; $('#bkLoad').textContent = 'このコードで戻す'; });
+$('#bkFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('#bkText').value = (await f.text()).trim(); prepRestore();
+});
+
+/* ---------- confetti ---------- */
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('#confetti'), ctx = cv.getContext('2d');
+  cv.hidden = false; cv.width = innerWidth; cv.height = innerHeight;
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ['--berry', '--sun', '--leaf', '--skyc', '--plum'].map(v => cs.getPropertyValue(v).trim());
+  const ps = Array.from({ length: 130 }, () => ({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .5,
+    vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 3, r: Math.random() * 6, s: 6 + Math.random() * 6, c: pick(cols) }));
+  const t0 = performance.now();
+  (function f(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += .1; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+    if (t - t0 < 2800) requestAnimationFrame(f); else { ctx.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
+  })(t0);
+}
+
+/* ---------- cloud save: the viewer's private document in this artifact's db ---------- */
+const cloud = { ref: null, status: 'checking', at: 0, busy: false, dirty: false, timer: 0 };
+const CLOUD_TEXT = {
+  checking: ['☁ じゅんびちゅう', 'クラウド保存: 接続中…'],
+  saving: ['☁ ほぞんちゅう', 'クラウド保存: 保存中…'],
+  ok: ['☁ ほぞんずみ', ''],
+  off: ['', 'クラウド保存: この画面では使えません(この端末の中だけに保存されます)'],
+  err: ['☁ ほぞんできなかった', 'クラウド保存: 保存できませんでした。通信状態を確認してください(この端末の中には保存されています)'],
+};
+function setCloud(status) {
+  cloud.status = status;
+  const [badge, line] = CLOUD_TEXT[status];
+  $('#cloudBadge').textContent = badge;
+  $('#cloudBadge').classList.toggle('err', status === 'err');
+  $('#cloudStatus').textContent = status === 'ok'
+    ? `クラウド保存: 有効(最終保存 ${new Date(cloud.at || Date.now()).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})。Claudeに同じアカウントでログインすれば、どの端末でも続きから遊べます。`
+    : line;
+  showPersist();
+}
+function cloudSave() {
+  if (!cloud.ref) return;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(cloudFlush, 1200);
+}
+async function cloudFlush() {
+  if (!cloud.ref) return;
+  if (cloud.busy) { cloud.dirty = true; return; }
+  cloud.busy = true;
+  do {
+    cloud.dirty = false; setCloud('saving');
+    const body = { v: 2, savedAt: D.savedAt, state: JSON.parse(JSON.stringify(D)) };
+    try { await cloud.ref.set(body); }
+    catch (e) {
+      let ok = false;
+      if (e && e.code === 'unavailable') {
+        await wait(1500 + Math.random() * 1500);
+        try { await cloud.ref.set(body); ok = true; } catch (e2) {}
+      }
+      if (!ok) { cloud.busy = false; setCloud('err'); return; }
+    }
+    cloud.at = Date.now(); setCloud('ok');
+  } while (cloud.dirty);
+  cloud.busy = false;
+}
+function refreshView() {
+  if (!$('#scrHome').hidden) renderHome();
+  else if (!$('#scrParents').hidden) renderParents();
+  else if (!$('#scrHouse').hidden) renderHouse();
+  else if (!$('#scrCalendar').hidden) renderCalendar();
+  else if (!$('#scrBoard').hidden) renderBoard();
+}
+// Take the cloud copy when it is newer (or this device has nothing yet); otherwise upload this device's copy.
+async function cloudPull() {
+  if (!cloud.ref) return;
+  let o;
+  try { const snap = await cloud.ref.get(); o = snap.exists ? snap.data() : null; }
+  catch (e) { setCloud('err'); return; }
+  const remote = o && o.state;
+  if (hasProgress(remote) && (!hasProgress(D) || (o.savedAt || 0) > (D.savedAt || 0))) {
+    D = migrate(JSON.parse(JSON.stringify(remote)));
+    storeLocal(); refreshView();
+    cloud.at = o.savedAt || Date.now(); setCloud('ok');
+  } else if (hasProgress(D) && (!remote || (o.savedAt || 0) < (D.savedAt || 0) || (remote.ver || 1) < D.ver)) {
+    if (!D.savedAt) D.savedAt = Date.now();
+    cloudFlush();
+  } else {
+    cloud.at = (o && o.savedAt) || 0; setCloud('ok');
+  }
+}
+async function cloudInit() {
+  try {
+    if (!window.claude || !window.claude.use) return setCloud('off');
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const uid = user ? await user.id() : null;
+    if (!db || !uid) return setCloud('off');
+    cloud.ref = db.doc(`data/users/${uid}/hiragana`);
+    await cloudPull();
+  } catch (e) { setCloud('off'); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cloud.ref && !cloud.busy && !drag && $('#scrQuiz').hidden) cloudPull();
+});
+
+renderHome();
+setCloud('checking');
+loadVoice();
+voiceInfo();
+// Recover from the IndexedDB copy when it is newer than localStorage, then sync with the cloud copy.
+idb.get(STORE).then(s => {
+  if (!s) { if (hasProgress(D)) storeLocal(); return; }
+  try {
+    const o = JSON.parse(s);
+    if ((o.savedAt || 0) > (D.savedAt || 0)) {
+      D = migrate(o);
+      try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) {}
+      refreshView();
+    }
+  } catch (e) {}
+}).finally(cloudInit);
+try { navigator.storage.persist().catch(() => {}); } catch (e) {}
+</script>
+
+<script>
+// Service worker for offline play. The page never reloads itself: a new version is used the next time the app is opened.
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
