@@ -3,7 +3,7 @@
 // manifest, icons, fonts.css, the font files the app's text needs, voice.json and all voice bundles).
 // Never touches localStorage / IndexedDB: the child's records live there, not in this cache.
 const PREFIX = 'hiragana-house-';
-const CACHE = PREFIX + '20261210064318';
+const CACHE = PREFIX + '20261220215442';
 const PRECACHE = [
   './',
   './index.html',
