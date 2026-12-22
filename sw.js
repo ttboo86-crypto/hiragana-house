@@ -3,7 +3,7 @@
 // manifest, icons, fonts.css, the font files the app's text needs, voice.json and all voice bundles).
 // Never touches localStorage / IndexedDB: the child's records live there, not in this cache.
 const PREFIX = 'hiragana-house-';
-const CACHE = PREFIX + '20261221224538';
+const CACHE = PREFIX + '20261223062517';
 const PRECACHE = [
   './',
   './index.html',
@@ -260,16 +260,11 @@ self.addEventListener('fetch', e => {
   if (req.headers.has('range')) return;
 
   if (req.mode === 'navigate') {
-    // The page: answer with the cached index.html, refresh it in the background.
-    e.respondWith(caches.open(CACHE).then(async cache => {
-      const hit = await cache.match('./index.html');
-      const net = fetch(new Request('./index.html', { cache: 'no-cache' })).then(res => {
-        if (res && res.ok && res.type === 'basic') cache.put('./index.html', res.clone());
-        return res;
-      });
-      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-      return net.catch(() => Response.error());
-    }));
+    // The page: the index.html that was stored together with this version's other files. It is never refreshed on its own:
+    // a new page next to old files is a broken mix when an update stops half way. A new version arrives as a whole
+    // (install above stores every file or nothing) and is used the next time the app is opened.
+    e.respondWith(caches.open(CACHE).then(async cache => await cache.match('./index.html')
+      || fetch(new Request('./index.html', { cache: 'no-cache' })).catch(() => Response.error())));
     return;
   }
 
