@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="hiragana-pwa-version" content="20261223215034">
+<meta name="hiragana-pwa-version" content="20261224070532">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ひらがなハウス">
 <meta name="theme-color" content="#e04f6f">
@@ -126,6 +126,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .start b { font-size: 1.45rem; font-weight: 900; line-height: 1.3; }
 .start .sub { font-weight: 700; font-size: .9rem; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .mini { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 10px; background: #fff; color: #c23253; font-family: var(--font-kana); font-weight: 600; font-size: 1.4rem; line-height: 1; }
+.mini.two { width: auto; padding: 0 .3em; }
 
 .mission { background: var(--paper); border: 2px solid var(--line); border-radius: 22px; padding: 14px 16px; display: grid; gap: 8px; }
 .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; }
@@ -265,6 +266,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .ch.k .te.faint { opacity: .3; }
 .actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
 
+.y2 { font-size: .6em; letter-spacing: -.06em; white-space: nowrap; }
+.sum { display: inline-block; margin-left: .4em; font-family: var(--font-kana); color: var(--ink); } .sum b { font-size: 1.5em; color: var(--berry); }
+.readword { display: flex; justify-content: center; gap: 2px; padding: 4px 14px 10px; border-radius: 24px; background: var(--bg); max-width: 100%; }
+.readword button { font-family: var(--font-kana); font-weight: 600; font-size: clamp(3.6rem, 20vw, 5.6rem); line-height: 1.15; min-width: 56px; color: var(--ink); background: none; border: 0; padding: 0; letter-spacing: -.04em; }
+.readword button:active { color: var(--berry); } .readtip { color: var(--muted); font-size: .875rem; }
+.bsub { grid-column: 1 / -1; margin: 14px 0 2px; font-size: 1.1rem; }
 .wslots { display: flex; gap: 10px; justify-content: center; }
 .wslot { width: 66px; height: 74px; border-radius: 16px; border: 3px dashed var(--muted); display: grid; place-items: center; font-family: var(--font-kana); font-weight: 600; font-size: 2.8rem; line-height: 1; }
 .wslot.on { border-style: solid; border-color: var(--leaf); background: var(--ok-soft); animation: pop .35s; }
@@ -449,7 +456,7 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
   #scrQuiz .ch { min-height: min(110px, 32vh); } #scrQuiz .ch.k { font-size: min(3.2rem, 15vh); } #scrQuiz .ch.p { font-size: min(3.2rem, 16vh); }
   #scrQuiz .intro { grid-template-columns: auto auto auto; align-items: center; justify-content: center; } #scrQuiz .intro .arrow { transform: rotate(-90deg); }
   #scrQuiz .intro .bigkana { font-size: min(6rem, 28vh); padding: 4px 12px 8px; } #scrQuiz .intropic { padding: 6px 10px; } #scrQuiz .intropic .em { font-size: 3.4rem; } #scrQuiz .intropic .iw { font-size: 1.5rem; }
-  #scrQuiz .wslot { width: 50px; height: 56px; font-size: 2.1rem; }
+  #scrQuiz .wslot { width: 50px; height: 56px; font-size: 2.1rem; } #scrQuiz .readword button { font-size: min(4rem, 20vh); min-width: 44px; }
 }
 @media (min-width: 600px) and (min-height: 561px) and (max-height: 780px) { #scrQuiz .picbig { font-size: 4.8rem; } #scrQuiz .ch { min-height: 98px; } }
 #growOv b, #wakeLine { text-align: center; }
@@ -490,7 +497,7 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
       <div class="chips">
         <span class="chip">🔥 れんぞく <span class="num" id="chipStreak">0</span>にち</span>
         <span class="chip">🍓 <span class="num" id="chipFruit">0</span></span>
-        <span class="chip">🌸 おぼえた <span class="num" id="chipGot">0</span> / <span class="num">46</span></span>
+        <span class="chip">🌸 おぼえた <span class="num" id="chipGot">0</span> / <span class="num" id="chipAll">46</span></span>
       </div>
     </div>
     <button class="start" id="btnStart">
@@ -602,6 +609,7 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
         <div><span class="num" id="stRate">-</span><small>1回目で正解</small></div>
       </div>
       <p class="note" id="weakLine"></p>
+      <p class="note" id="readLine" hidden></p>
       <details class="kdet" open>
         <summary>文字ごとの記録</summary>
         <div class="tblwrap"><table class="kt" id="kTable"></table></div>
@@ -664,7 +672,8 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
       <h3>このアプリの考え方</h3>
       <p class="note">【文字を読めなくても遊べる】問題はすべて音声で流れます(声: VOICEVOX:ずんだもん)。🔊ボタンでいつでも聞き直せます。iPhoneがマナーモードだと音が出ないことがあります。声が小さいときは、声が流れている間に端末の音量ボタンを上げてください(着信音ではなく「メディア」の音量です)。イヤホンや車などのBluetoothにつながっていないかも確かめてください。声が出ないときは、問題の上の小さな文字を読んであげてください。</p>
       <p class="note">【少しずつ覚える】いちばん最初のおけいこは、6場面だけの短いものです。新しい文字は1回のおけいこで最大2文字、1日に設定した数まで。まだ定着していない文字が3つ以上あるうちは新しい文字を出さず、復習を優先します。「あいうえお」の順に進みます。</p>
-      <p class="note">【文字は必ず「もの」と一緒に】文字だけを覚えさせるのではなく、「ありの、あ」のように身近なものの絵と名前に結びつけます。①🐜の絵と「あり」から「あ」に出会う → ②「ありの あ は どれ?」と聞かれ、絵つきの文字カードから選ぶ(絵を手がかりに必ず正解できる) → ③カードの絵がうすくなる → ④問題の絵だけを手がかりに文字を選ぶ → ⑤音だけで選ぶ・文字を見て絵を選ぶ(=読めている)。慣れるにつれて手がかりの絵を少しずつ外していき、形が似た文字(さ・ち、ね・れ・わ など)も混ぜて見分ける練習をします。</p>
+      <p class="note">【46文字の次】46文字すべてに出会うと、つぎの文字が自動で始まります。てんてん・まる(が・ぱ など25)→ 小さい「っ」→ のばす音(8つ。おかあさんの「かあ」など)→ 小さい「ゃゅょ」(19)の順です。「か に てんてんが つくと、が」のように、知っている文字から教えます。小さい「ゃゅょ」のうち、3歳が知っていることばが少ない14こ(にゃ・ぴょ など)は、ひょうで音を聞くだけです。ことばの字だけを見て絵を選ぶ「よむ」問題も始まり、2文字のことばから3文字のことばへ進みます。字を押すと1文字ずつ音を聞けます。絵の名前が人によって分かれやすい文字は、絵だけで選ばせず、音で選びます。「ぢ」と「じ」、「づ」と「ず」は同じ音なので、いっしょには出しません。</p>
+      <p class="note">【文字は必ず「もの」と一緒に】文字だけを覚えさせるのではなく、「ありの、あ」のように身近なものの絵と名前に結びつけます。①🐜の絵と「あり」から「あ」に出会う → ②「ありの あ は どれ?」と聞かれ、絵つきの文字カードから選ぶ(絵を手がかりに必ず正解できる) → ③カードの絵がうすくなる → ④問題の絵だけを手がかりに文字を選ぶ → ⑤音だけで選ぶ・文字を見て絵を選ぶ(=読めている)。絵の名前が人によって分かれやすい9文字(け・こ・せ・ち・の・ま・む・よ・る)は、④と「文字を見て絵を選ぶ」を出さず、かわりに音だけで選びます。慣れるにつれて手がかりの絵を少しずつ外していき、形が似た文字(さ・ち、ね・れ・わ など)も混ぜて見分ける練習をします。</p>
       <p class="note">【忘れにくくする】習熟度3までは同じ日に上がりますが、4と5は「別の日に正解したとき」だけ上がります。最短でも3日にわたって正解した文字が「覚えた」になります。まちがえると習熟度が1つ下がり、その文字はおけいこの最後にもう一度出ます。</p>
       <p class="note">【まちがえても叱らない】まちがえると正しい文字が光り、その文字を押して先に進みます(失敗のまま終わらせない「誤りなし学習」)。覚えた文字が増えると「いぬ」「ねこ」などの言葉づくりも出てきます。</p>
       <p class="note">【ごほうび】正解1問🍓1、新しい文字🍓3、言葉づくり🍓3、おけいこ完了(その日1回目🍓10、2回目から🍓5)、その日はじめて🍓15、文字を覚えるたび🍓10。日替わりミッション(毎日3つ)は1つ🍓5、全部で🍓10のボーナス。おけいこ完了は、その日1回目が🍓10(2回目から5)、その日はじめては🍓15なので、1回でも最低🍓30もらえます。おへやは学習した日数で5×5から10×10まで広くなり(2・4・7・10・14・20・30・45・60日目)、窓やドアが増えます。7日目におにわが開き(6×6、20日目に7×7、30日目に8×8)、花を何本でも買って植えたり、いちごのたねを育てたり(学習した日に合わせて育ちます)、あそび道具やどうぶつを置けます。🍓15〜30のお手頃な品物は毎日1つ買える設計です。覚えた文字が10・25・46になるとプレゼントの家具がもらえます。</p>
@@ -692,37 +701,80 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const KANA = [
   ['あ', 'あり', '🐜'], ['い', 'いぬ', '🐶'], ['う', 'うさぎ', '🐰'], ['え', 'えんぴつ', '✏️'], ['お', 'おにぎり', '🍙'],
   ['か', 'かに', '🦀'], ['き', 'きりん', '🦒'], ['く', 'くま', '🐻'], ['け', 'けむし', '🐛'], ['こ', 'こおり', '🧊'],
-  ['さ', 'さかな', '🐟'], ['し', 'しまうま', '🦓'], ['す', 'すいか', '🍉'], ['せ', 'せっけん', '🧼'], ['そ', 'そり', '🛷'],
+  ['さ', 'さかな', '🐟'], ['し', 'しまうま', '🦓'], ['す', 'すいか', '🍉'], ['せ', 'せんろ', '🛤️'], ['そ', 'そり', '🛷'],
   ['た', 'たまご', '🥚'], ['ち', 'ちきゅう', '🌏'], ['つ', 'つき', '🌙'], ['て', 'て', '✋'], ['と', 'とけい', '⏰'],
   ['な', 'なす', '🍆'], ['に', 'にんじん', '🥕'], ['ぬ', 'ぬいぐるみ', '🧸'], ['ね', 'ねこ', '🐱'], ['の', 'のこぎり', '🪚'],
   ['は', 'はな', '🌷'], ['ひ', 'ひよこ', '🐤'], ['ふ', 'ふね', '🚢'], ['へ', 'へび', '🐍'], ['ほ', 'ほし', '⭐'],
   ['ま', 'まど', '🪟'], ['み', 'みかん', '🍊'], ['む', 'むし', '🐞'], ['め', 'めがね', '👓'], ['も', 'もも', '🍑'],
-  ['や', 'やま', '⛰️'], ['ゆ', 'ゆきだるま', '⛄'], ['よ', 'ようふく', '👕'],
-  ['ら', 'らいおん', '🦁'], ['り', 'りんご', '🍎'], ['る', 'るびー', '💎'], ['れ', 'れもん', '🍋'], ['ろ', 'ろけっと', '🚀'],
+  ['や', 'やま', '⛰️'], ['ゆ', 'ゆき', '❄️'], ['よ', 'ようふく', '👕'],
+  ['ら', 'らくだ', '🐫'], ['り', 'りんご', '🍎'], ['る', 'るびー', '💎'], ['れ', 'れもん', '🍋'], ['ろ', 'ろうそく', '🕯️'],
   ['わ', 'わに', '🐊'], ['を', 'えを かく', '🎨'], ['ん', 'ぱん', '🍞'],
 ];
 const K = {};
 KANA.forEach(([k, w, em], i) => { K[k] = { k, w, em, i }; });
 const ORDER = KANA.map(x => x[0]);
-const NOSTART = new Set(['を', 'ん']);
+// The next stage opens by itself once all 46 letters have been met: ゛ and ゜, small っ, long sounds, small ゃゅょ. Each unit is met through a word, like the
+// first 46, and the word uses only letters met before it (ぎゅうにゅう is the one exception). Long sounds come before ゃゅょ because most ゃゅょ words need them.
+// Flags: n = the word does not start with the unit; e = the picture may be called by another name, so it is never asked, or offered, by picture alone.
+const NEXT = [
+  ['が', 'てがみ', '✉️', 'n'], ['ぎ', 'かぎ', '🔑', 'n'], ['ぐ', 'ぐるぐる', '🌀'], ['げ', 'とかげ', '🦎', 'n'], ['ご', 'ごりら', '🦍'],
+  ['ざ', 'ざりがに', '🦞'], ['じ', 'ひつじ', '🐑', 'n'], ['ず', 'ねずみ', '🐭', 'n'], ['ぜ', 'かぜ', '🌬️', 'ne'], ['ぞ', 'ぞう', '🐘'],
+  ['だ', 'だんご', '🍡'], ['ぢ', 'はなぢ', '🩸', 'ne'], ['づ', 'かんづめ', '🥫', 'ne'], ['で', 'でんわ', '☎️'], ['ど', 'どあ', '🚪'],
+  ['ば', 'ばなな', '🍌'], ['び', 'えび', '🦐', 'n'], ['ぶ', 'ぶた', '🐷'], ['べ', 'べんとう', '🍱', 'e'], ['ぼ', 'ぼうし', '🧢'],
+  ['ぱ', 'ぱんだ', '🐼'], ['ぴ', 'ぴあの', '🎹'], ['ぷ', 'ぷりん', '🍮'], ['ぺ', 'ぺんぎん', '🐧'], ['ぽ', 'ぽすと', '📮'],
+  ['っ', 'らっぱ', '🎺', 'n'],
+  ['かあ', 'おかあさん', '👩', 'ne'], ['にい', 'おにいさん', '👦', 'ne'], ['ふう', 'ふうせん', '🎈'], ['ねえ', 'おねえさん', '👧', 'ne'],
+  ['とう', 'おとうさん', '👨', 'ne'], ['おお', 'おおかみ', '🐺'], ['どう', 'ぶどう', '🍇', 'n'], ['けー', 'けーき', '🍰'],
+  ['きゃ', 'きゃべつ', '🥬', 'e'], ['きゅ', 'きゅうり', '🥒'], ['しゃ', 'でんしゃ', '🚃', 'n'], ['しゅ', 'あくしゅ', '🤝', 'n'], ['しょ', 'しょうぼうしゃ', '🚒'],
+  ['ちゃ', 'おちゃ', '🍵', 'n'], ['ちゅ', 'ちゅうしゃ', '💉'], ['ちょ', 'ちょうちょ', '🦋'], ['ひゃ', 'ひゃく', '💯', 'e'], ['ひょ', 'ひょう', '🐆', 'e'],
+  ['りゅ', 'りゅう', '🐉', 'e'], ['りょ', 'りょうり', '🍳', 'e'], ['きょ', 'きょうりゅう', '🦕'], ['ぎゅ', 'ぎゅうにゅう', '🥛'], ['ぎょ', 'ぎょうざ', '🥟'],
+  ['じゃ', 'じゃがいも', '🥔'], ['じゅ', 'じゅーす', '🧃'], ['じょ', 'まじょ', '🧙‍♀️', 'ne'], ['びょ', 'びょういん', '🏥', 'e'],
+];
+NEXT.forEach(([k, w, em], i) => { K[k] = { k, w, em, i: KANA.length + i }; });
+const NEXT_KEYS = NEXT.map(x => x[0]), ALL = [...ORDER, ...NEXT_KEYS], isNext = k => K[k].i >= KANA.length;
+// Pictures a 3-year-old may call by another name (🐛 いもむし, 👕 シャツ, 💎 ほうせき …). The picture always comes with its spoken name or
+// its letter: these letters are never asked by picture alone, and their pictures are never offered as answers.
+const BY_EAR = new Set([...'けこせちのまむよる', ...NEXT.filter(x => (x[3] || '').includes('e')).map(x => x[0])]);
+const NEXT_ROWS = [...['がぎぐげご', 'ざじずぜぞ', 'だぢづでど', 'ばびぶべぼ', 'ぱぴぷぺぽ', 'っ____'].map(s => [...s].map(c => c === '_' ? '' : c)),
+  ['かあ', 'にい', 'ふう', 'ねえ', 'とう'], ['おお', 'どう', 'けー', '', ''],
+  ...[...'きしちにひみりぎじびぴ'].map(c => [c + 'ゃ', c + 'ゅ', c + 'ょ', '', ''])];
+// Few words a small child knows start with these: they are in the chart (a tap says them) but are not taught one by one.
+const CHART_ONLY = NEXT_ROWS.flat().filter(k => k && !K[k]);
+// What a new unit is made of: か ＋ ゛ → が. [letter, sign shown, clip that says it]
+const MARK = {};
+[['かきくけこさしすせそたちつてとはひふへほ', 'がぎぐげござじずぜぞだぢづでどばびぶべぼ', '゛', 'ten'], ['はひふへほ', 'ぱぴぷぺぽ', '゜', 'maru']].forEach(([a, b, m, p]) => [...a].forEach((c, i) => { MARK[b[i]] = [c, m, p]; }));
+NEXT_KEYS.filter(k => k.length > 1).forEach(k => { MARK[k] = [k[0], k[1], { 'ゃ': 'ya', 'ゅ': 'yu', 'ょ': 'yo' }[k[1]] || 'nob']; });
+// A word as the units it is built from: で・ん・しゃ, けー・き.
+const units = w => w.match(/.[ゃゅょー]?/gu);
+const kh = c => c.length > 1 ? `<span class="y2">${c}</span>` : c; // two letters where one usually stands
+const NOSTART = new Set(['を', 'ん', ...NEXT.filter(x => (x[3] || '').includes('n')).map(x => x[0])]);
 const ROWS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や_ゆ_よ', 'らりるれろ', 'わ___を', 'ん____']
   .map(s => [...s].map(c => c === '_' ? '' : c));
 // Letters that look alike. Beginners never get them side by side; later they are mixed in on purpose.
 const CONF = {};
 ['さちき', 'ねれわ', 'ぬめあ', 'あお', 'はほけま', 'るろ', 'いりこ', 'うつら', 'くへ', 'たなに', 'すむ', 'そて', 'ゆよ', 'しつ', 'やか'].forEach(g =>
   [...g].forEach(a => { CONF[a] = CONF[a] || new Set(); [...g].forEach(b => { if (a !== b) CONF[a].add(b); }); }));
-// Words to build from letters (no dakuten: those come later).
+const alike = (a, b) => { if (a === b) return; (CONF[a] = CONF[a] || new Set()).add(b); (CONF[b] = CONF[b] || new Set()).add(a); };
+NEXT_KEYS.forEach(k => { if (MARK[k]) alike(k, MARK[k][0]); });
+[...'はひふへほ'].forEach((c, i) => alike('ばびぶべぼ'[i], 'ぱぴぷぺぽ'[i]));
+NEXT_KEYS.forEach(a => NEXT_KEYS.forEach(b => { if (/[ゃゅょ]/.test(a) && /[ゃゅょ]/.test(b) && MARK[a][0] === MARK[b][0]) alike(a, b); }));
+// Words to build from letters, and in the next stage to read. A word is used only when every unit in it is known, so the ones with ゛ ゜ っ ゃ ー come later.
 const WORDS = [['いぬ', '🐶'], ['ねこ', '🐱'], ['くま', '🐻'], ['かに', '🦀'], ['あり', '🐜'], ['いか', '🦑'], ['うし', '🐮'], ['かさ', '☂️'],
-  ['さる', '🐵'], ['たこ', '🐙'], ['とり', '🐦'], ['はな', '🌷'], ['ほし', '⭐'], ['もも', '🍑'], ['なす', '🍆'], ['つき', '🌙'], ['へび', '🐍'],
+  ['さる', '🐵'], ['たこ', '🐙'], ['とり', '🐦'], ['はな', '🌷'], ['ほし', '⭐'], ['もも', '🍑'], ['なす', '🍆'], ['つき', '🌙'], ['うま', '🐴'], ['へび', '🐍'],
   ['ふね', '🚢'], ['わに', '🐊'], ['かめ', '🐢'], ['くつ', '👟'], ['いえ', '🏠'], ['あし', '🦶'], ['かお', '😊'], ['みみ', '👂'], ['しか', '🦌'],
-  ['くも', '☁️'], ['ゆき', '❄️'], ['やま', '⛰️'], ['うみ', '🌊'], ['あめ', '☔'], ['めがね', '👓'], ['みかん', '🍊'], ['すいか', '🍉'],
-  ['さかな', '🐟'], ['きりん', '🦒'], ['ひよこ', '🐤'], ['れもん', '🍋']];
+  ['くも', '☁️'], ['ゆき', '❄️'], ['やま', '⛰️'], ['うみ', '🌊'], ['あめ', '☔'], ['めがね', '👓'], ['ほん', '📖'], ['みかん', '🍊'], ['すいか', '🍉'],
+  ['さかな', '🐟'], ['きりん', '🦒'], ['ひよこ', '🐤'], ['れもん', '🍋'],
+  ['かぎ', '🔑'], ['ぞう', '🐘'], ['えび', '🦐'], ['ぶた', '🐷'], ['かば', '🦛'], ['みず', '💧'], ['どあ', '🚪'], ['ぱん', '🍞'], ['てがみ', '✉️'], ['とかげ', '🦎'],
+  ['うさぎ', '🐰'], ['ごりら', '🦍'], ['りんご', '🍎'], ['いちご', '🍓'], ['ひつじ', '🐑'], ['ねずみ', '🐭'], ['くじら', '🐳'], ['だんご', '🍡'], ['たまご', '🥚'], ['でんわ', '☎️'],
+  ['ばなな', '🍌'], ['ぶどう', '🍇'], ['ぼうし', '🧢'], ['ぱんだ', '🐼'], ['ぴあの', '🎹'], ['ぷりん', '🍮'], ['ばった', '🦗'], ['らっぱ', '🎺'], ['けーき', '🍰'], ['おちゃ', '🍵']];
+// Pictures that also fit the other word: never offered together when a word is read.
+const PIC_SAME = [['とり', 'ひよこ'], ['かさ', 'あめ'], ['うみ', 'ふね'], ['やま', 'ゆき']];
 
 /* ---------- saved data ---------- */
 const STORE = 'hiragana-house-v1';
 const RATES = [0.88, 1, 1.12];
 const fresh = () => ({ ver: 3, letters: {}, solved: 0, correct: 0, sound: true, voice: true, rate: 1, newPerDay: 2, name: '',
-  fruit: 0, days: {}, items: [], badges: [], bestStreak: 0, savedAt: 0, lastBackup: 0, note: '', lateWords: [], // words built lately, newest last
+  fruit: 0, days: {}, items: [], badges: [], bestStreak: 0, savedAt: 0, lastBackup: 0, note: '', lateWords: [], reads: {}, /* word → times read right */ // words built lately, newest last
   room: { wall: 'cream', floor: 'wood', iso: {}, stored: [] },
   garden: { iso: {}, plants: [], boxed: {}, seq: 0 },
   pet: { v: 2, name: 'シマちゃん', named: false, show: true, born: '', fed: 0, fedDay: '', fedToday: 0, lastFed: '', woke: '', seen: 0, tail: 0 } });
@@ -737,6 +789,7 @@ function migrate(o) {
   delete d.room.pos;
   d.letters = { ...(o.letters || {}) };
   d.lateWords = Array.isArray(o.lateWords) ? o.lateWords.filter(w => typeof w === 'string').slice(-12) : [];
+  d.reads = {}; Object.entries(o.reads && typeof o.reads === 'object' ? o.reads : {}).forEach(([w, n]) => { if (n > 0) d.reads[w] = Math.min(99, Math.floor(n)); });
   if (!o.pet || o.pet.v !== 2) { const n = Object.values(d.letters).filter(l => l && l.lv >= 1).length; d.pet.v = 2; d.pet.seen = PET_AT.filter(t => n >= t).length - 1; }
   if (!RATES.includes(d.rate)) d.rate = 1;
   d.ver = 3;
@@ -781,8 +834,11 @@ function save() { D.savedAt = Date.now(); storeLocal(); cloudSave(); }
 const hasProgress = x => !!x && (x.solved > 0 || Object.keys(x.letters || {}).length > 0);
 
 const lvOf = k => (D.letters[k] && D.letters[k].lv) || 0;
-const met = () => ORDER.filter(k => lvOf(k) >= 1);
-const gotCount = () => ORDER.filter(k => D.letters[k] && D.letters[k].m).length;
+const met = () => ALL.filter(k => lvOf(k) >= 1);
+const nextOpen = () => ORDER.every(k => lvOf(k) >= 1);
+const gotCount = () => ORDER.filter(k => D.letters[k] && D.letters[k].m).length; // the first 46: trophies and presents count these
+const nextGot = () => NEXT_KEYS.filter(k => D.letters[k] && D.letters[k].m).length, gotAll = () => gotCount() + nextGot();
+const readCount = () => Object.keys(D.reads).length;
 const dotsOf = lv => '●'.repeat(Math.min(lv, 5)) + '○'.repeat(5 - Math.min(lv, 5));
 // Mastery 0–5. Up to 3 it rises on any correct answer; 4 and 5 only on a different day, so "おぼえた" means right on at least three days.
 function gradeLetter(k, ok) {
@@ -796,7 +852,7 @@ function gradeLetter(k, ok) {
   } else { L.ng++; L.lv = Math.max(1, L.lv - 1); }
   return false;
 }
-const wordsAvail = () => WORDS.filter(([w]) => [...w].every(c => lvOf(c) >= 3));
+const wordsAvail = () => WORDS.filter(([w]) => units(w).every(c => lvOf(c) >= 3));
 
 /* ---------- sound effects ---------- */
 let AC = null;
@@ -859,19 +915,27 @@ const PHRASES = {
   niwa: 'おにわが できたよ!', toheya: 'おへや', toniwa: 'おにわ', gfull: 'おにわが いっぱいだから、しまって おいたよ', plant: 'たねを うえたよ', sprout: 'めが でたよ!', berry: 'いちごが できたよ!', kaeru: 'きょうの ごほうび、かえるよ!',
   hm: 'きょうの ミッション、あと すこし!', hc: 'ミッション ぜんぶ クリア! また あしたね', mdone: 'ミッション たっせい!',
 };
+const NEXT_PHRASES = {
+  ten: 'に、てんてんが つくと', maru: 'に、まるが つくと', ya: 'に、ちいさい やが つくと', yu: 'に、ちいさい ゆが つくと', yo: 'に、ちいさい よが つくと',
+  nob: 'お、のばすと', tsu: 'ちいさい つは、ちょっと とまる しるしだよ', rword: 'この ことばは、どれかな?', yometa: 'よめたね!',
+};
+// How a unit is said by itself. SPOKEN: words written another way for the recording only, where the kana alone gets a wrong accent or a cut long sound.
+const SOUND = { 'っ': 'ちいさい つ', 'かあ': 'カー', 'にい': 'ニー', 'ふう': 'フー', 'ねえ': 'ネー', 'とう': 'トー', 'おお': 'オー', 'どう': 'ドー', 'けー': 'ケー' };
+const SPOKEN = { 'ゆき': '雪', 'ひょう': '豹', 'ぞう': '象', 'ぼうし': '帽子', 'ぶどう': '葡萄', 'みず': '水', 'どあ': 'ドア', 'ぴあの': 'ピアノ', 'ぽすと': 'ポスト', 'けーき': 'ケーキ', 'じゅーす': 'ジュース', 'かんづめ': '缶詰', 'しょうぼうしゃ': '消防車', 'おちゃ': 'お茶', 'べんとう': '弁当' };
+const snd = k => SOUND[k] || k, spk = w => SPOKEN[w] || w;
 // Every letter is always spoken together with its picture word: "ありの、あ".
 function clipText(id) {
   const c = id.indexOf(':'), t = id.slice(0, c), v = id.slice(c + 1), k = K[v];
-  if (t === 'k') return v;
-  if (t === 'i') return `${v}。 ${k.w}の、${v}。`;
-  if (t === 'f') return `${k.w}の、${v}、は どれかな?`;
-  if (t === 'x') return `${k.w}の、${v}`;
-  if (t === 'h') return `${k.w}の、${v}、は こっちだよ`;
-  if (t === 'l') return `${v}、を さがしてね`;
-  if (t === 'r') return `${v}で はじまるのは、${k.w}、だよ`;
+  if (t === 'k') return snd(v);
+  if (t === 'i') return `${snd(v)}。 ${k.w}の、${snd(v)}。`;
+  if (t === 'f') return `${k.w}の、${snd(v)}、は どれかな?`;
+  if (t === 'x') return `${k.w}の、${snd(v)}`;
+  if (t === 'h') return `${k.w}の、${snd(v)}、は こっちだよ`;
+  if (t === 'l') return `${snd(v)}、を さがしてね`;
+  if (t === 'r') return `${snd(v)}で はじまるのは、${k.w}、だよ`;
   if (t === 'w') return v;
   if (t === 'm') return `${v}、を つくってね`;
-  if (t === 'p') return PHRASES[v] || '';
+  if (t === 'p') return PHRASES[v] || NEXT_PHRASES[v] || '';
   if (t === 'ms') return (MISSIONS[v] || {}).text || '';
   if (t === 'n') return (SHOP.find(s => s.id === v) || DECO.find(s => s.id === v) || {}).name || '';
   return '';
@@ -882,24 +946,32 @@ function clipText(id) {
 // letter are written as they sound (は → わ, を → お), since each part is recorded on its own. null = record clipText as is.
 function clipScript(id) {
   const c = id.indexOf(':'), t = id.slice(0, c), v = id.slice(c + 1), k = K[v];
-  if (t === 'k') return ['@' + v];
-  if (t === 'i') return ['@' + v, `${k.w}の`, '@' + v];
-  if (t === 'f') return [`${k.w}の`, '@' + v, 'わ、どれかな?'];
-  if (t === 'x') return [`${k.w}の`, '@' + v];
-  if (t === 'h') return [`${k.w}の`, '@' + v, 'わ、こっちだよ'];
-  if (t === 'l') return ['@' + v, 'お、さがしてね'];
-  if (t === 'r') return ['@' + v, `で はじまるのは、${k.w}、だよ`];
+  if (t === 'k') return ['@' + snd(v)];
+  if (t === 'i') return ['@' + snd(v), `${spk(k.w)}の`, '@' + snd(v)];
+  if (t === 'f') return [`${spk(k.w)}の`, '@' + snd(v), 'わ、どれかな?'];
+  if (t === 'x') return [`${spk(k.w)}の`, '@' + snd(v)];
+  if (t === 'h') return [`${spk(k.w)}の`, '@' + snd(v), 'わ、こっちだよ'];
+  if (t === 'l') return ['@' + snd(v), 'お、さがしてね'];
+  if (t === 'r') return ['@' + snd(v), `で はじまるのは、${spk(k.w)}、だよ`];
+  if (t === 'w' && SPOKEN[v]) return [spk(v)];
+  if (t === 'm' && SPOKEN[v]) return [`${spk(v)}、を つくってね`];
   return null;
+}
+// The clips of the next stage come after all the others and get bundles of their own (tools/bundle.mjs), so the files of the first 46 letters stay as they were.
+const LETTER_CLIPS = k => ['k:' + k, 'i:' + k, 'f:' + k, 'x:' + k, 'h:' + k, ...(k === 'っ' ? [] : ['l:' + k]), ...(NOSTART.has(k) ? [] : ['r:' + k])];
+function nextClips() {
+  const w2 = WORDS.slice(WORDS.findIndex(x => x[0] === 'かぎ')).map(x => x[0]);
+  return [...NEXT_KEYS.flatMap(LETTER_CLIPS), ...CHART_ONLY.map(k => 'k:' + k), ...[...NEXT.map(x => x[1]), ...w2].map(w => 'w:' + w), ...w2.map(w => 'm:' + w), ...Object.keys(NEXT_PHRASES).map(p => 'p:' + p)];
 }
 function allClips() {
   const ids = [];
   ORDER.forEach(k => { ids.push('k:' + k, 'i:' + k, 'f:' + k, 'x:' + k, 'h:' + k, 'l:' + k); if (!NOSTART.has(k)) ids.push('r:' + k); });
-  new Set([...KANA.map(x => x[1]), ...WORDS.map(x => x[0])]).forEach(w => ids.push('w:' + w));
-  WORDS.forEach(([w]) => ids.push('m:' + w));
+  new Set([...KANA.map(x => x[1]), ...WORDS.slice(0, WORDS.findIndex(x => x[0] === 'かぎ')).map(x => x[0])]).forEach(w => ids.push('w:' + w));
+  WORDS.slice(0, WORDS.findIndex(x => x[0] === 'かぎ')).forEach(([w]) => ids.push('m:' + w));
   Object.keys(PHRASES).forEach(p => ids.push('p:' + p));
   Object.keys(MISSIONS).forEach(m => ids.push('ms:' + m));
   SHOP.forEach(s => ids.push('n:' + s.id)); DECO.forEach(s => ids.push('n:' + s.id));
-  return ids.map(id => [id, clipText(id), clipScript(id)]);
+  return [...new Set([...ids, ...nextClips()])].map(id => [id, clipText(id), clipScript(id)]);
 }
 // A published artifact may hold at most 512 files, so the ~550 clips sit back to back in a few bundle files (voice-N.mp3).
 // voice.json: id → [bundle file, seconds, start byte, end byte]; each clip is a complete mp3 of its own, so its byte slice plays by itself.
@@ -947,7 +1019,7 @@ function prefetch(ids) {
   while (fetching < 4 && fetchQ.length) { fetching++; blobOf(fetchQ.shift()).finally(() => { fetching--; prefetch([]); }); }
 }
 // Lines heard everywhere: praise, feedback words, home lines, and every met letter with its word.
-const COMMON = () => [...Object.keys(PHRASES).map(p => 'p:' + p), ...[...met(), ...plannedNew()].flatMap(k => ['x:' + k, 'f:' + k, 'k:' + k])];
+const COMMON = () => [...Object.keys(PHRASES).map(p => 'p:' + p), ...(nextOpen() ? Object.keys(NEXT_PHRASES).map(p => 'p:' + p) : []), ...[...met(), ...plannedNew()].flatMap(k => ['x:' + k, 'f:' + k, 'k:' + k])];
 // A clip already in memory plays from there; otherwise it waits for its bundle (the first tap has unlocked the audio element, so a later play() is allowed).
 async function playBlob(id) {
   const url = VOICE.ready_[id] || await blobOf(id);
@@ -1091,6 +1163,10 @@ const BADGES = [
   { id: 'g10', em: '🌼', name: '10もじ おぼえた', pts: 40, ok: () => gotCount() >= 10 },
   { id: 'g25', em: '🌻', name: '25もじ おぼえた', pts: 80, ok: () => gotCount() >= 25 },
   { id: 'g46', em: '🎓', name: 'ぜんぶ おぼえた', pts: 300, ok: () => gotCount() >= 46 },
+  { id: 'r10', em: '📖', name: 'ことばを 10こ よめた', pts: 60, ok: () => readCount() >= 10 },
+  { id: 'r30', em: '📚', name: 'ことばを 30こ よめた', pts: 150, ok: () => readCount() >= 30 },
+  { id: 'n25', em: '🎈', name: 'つぎの もじ 25こ おぼえた', pts: 150, ok: () => nextGot() >= 25 },
+  { id: 'nall', em: '🌈', name: 'つぎの もじも ぜんぶ おぼえた', pts: 300, ok: () => nextGot() >= NEXT.length },
 ];
 // Records one finished lesson for today and returns the strawberries earned, line by line.
 function reward(r) {
@@ -1551,7 +1627,7 @@ function show(name) {
 const LINES = ['h0', 'h1', 'h2', 'h3'];
 // Which new letters the next lesson would bring: at most 2, within today's allowance, and only while few letters are still shaky.
 function plannedNew() {
-  const unseen = ORDER.filter(k => lvOf(k) === 0);
+  const unseen = (nextOpen() ? ALL : ORDER).filter(k => lvOf(k) === 0); // the next stage waits until all 46 have been met
   if (!unseen.length) return [];
   const left = Math.max(0, D.newPerDay - dayOf(todayKey()).newL.length);
   if (!met().length) return unseen.slice(0, Math.min(2, Math.max(1, left)));
@@ -1783,13 +1859,13 @@ function renderHome() {
   $('#mascotLine').textContent = text;
   $('#chipStreak').textContent = st;
   $('#chipFruit').textContent = D.fruit;
-  $('#chipGot').textContent = gotCount();
+  $('#chipGot').textContent = gotAll(); $('#chipAll').textContent = nextOpen() ? ALL.length : ORDER.length;
   renderPet();
   if (petWakeDue() && $('#wakeOv').hidden) setTimeout(playWake, 400); // playWake looks again: only one of them plays
-  $('#navGot').textContent = gotCount();
+  $('#navGot').textContent = gotAll();
   const nw = plannedNew();
-  $('#startSub').innerHTML = nw.length ? `あたらしい もじ ${nw.map(k => `<span class="mini">${k}</span>`).join('')}`
-    : ORDER.some(k => lvOf(k) === 0) ? 'きょうは ふくしゅう。あたらしい もじは つぎの ひに' : 'おぼえた もじの ふくしゅう';
+  $('#startSub').innerHTML = nw.length ? `あたらしい もじ ${nw.map(k => `<span class="mini${k.length > 1 ? ' two' : ''}">${k}</span>`).join('')}`
+    : ALL.some(k => lvOf(k) === 0) ? 'きょうは ふくしゅう。あたらしい もじは つぎの ひに' : 'おぼえた もじの ふくしゅう';
   $('#missionCard').innerHTML = '<div class="mhead"><b>きょうの ミッション</b><span>ぜんぶ たっせいで 🍓+10 ボーナス</span></div><ul>' +
     td.ms.map(id => {
       const m = MISSIONS[id], ok = td.done.includes(id);
@@ -1834,35 +1910,53 @@ function buildLesson() {
   }
   rev.forEach(k => steps.push({ t: 'q', k }));
   const ws = wordsAvail();
-  if (ws.length && rev.length >= 4) { const [w, em] = pickWord(ws); steps.splice(steps.length - 1, 1, { t: 'word', w, em }); }
+  let built = '';
+  if (ws.length && rev.length >= 4) { const [w, em] = pickWord(ws); built = w; steps.splice(steps.length - 1, 1, { t: 'word', w, em }); }
+  // Next stage: one word to read on days with new letters, two on the others, in place of a review.
+  if (nextOpen() && rev.length >= 4) pickReads(ws, news.length ? 1 : 2, built).forEach(([w, em], i) => steps.splice(steps.length - 2 - i * 2, 1, { t: 'rword', w, em }));
   return steps.map((s, i) => ({ ...s, idx: i }));
+}
+// Words to read: two letters first; three once six short words have been read. The ones read least come first.
+function pickReads(ws, n, not) {
+  const short = ws.filter(([w]) => w.length === 2 && w !== not), done = short.filter(([w]) => D.reads[w]).length;
+  const pool = short.length >= 3 && done < Math.min(6, short.length) ? short : ws.filter(([w]) => w !== not);
+  return shuffle(pool).sort((a, b) => (D.reads[a[0]] || 0) - (D.reads[b[0]] || 0)).slice(0, 8).sort(() => Math.random() - .5).slice(0, n);
+}
+// The other pictures of a reading question. After a few words one of them starts with the same letter, so the whole word has to be read.
+function readOthers(w, n) {
+  const ok = ([x]) => x !== w && !PIC_SAME.some(g => g.includes(x) && g.includes(w)) && units(x).every(c => lvOf(c) >= 1), list = shuffle(WORDS.filter(ok));
+  const same = readCount() >= 6 ? list.find(([x]) => x[0] === w[0]) : null;
+  return (same ? [same, ...list.filter(x => x !== same)] : list).slice(0, n);
 }
 // The picture is the bridge to the letter, and it is taken away step by step as the letter becomes known:
 // match = every tile shows its picture (faint at level 2) · pic = only the question shows the picture ·
-// listen = sound only · read = the letter alone, pick its picture.
+// listen = sound only · read = the letter alone, pick its picture. BY_EAR letters go from match straight to listen.
 function qType(k) {
   const lv = lvOf(k), r = Math.random();
   if (lv <= 2) return 'match';
+  if (k === 'っ') return 'pic'; // it has no sound of its own
+  if (BY_EAR.has(k)) return 'listen';
   if (lv === 3) return 'pic';
   if (NOSTART.has(k)) return r < .5 ? 'pic' : 'listen';
   return r < .35 ? 'pic' : r < .65 ? 'listen' : 'read';
 }
 const nChoices = k => { const lv = lvOf(k); return lv <= 1 ? 2 : lv <= 3 ? 3 : 4; };
-const SOUNDS_SAME = { 'お': 'を', 'を': 'お' }; // the ear cannot tell them apart: never offered together
+const SOUNDS_SAME = { 'お': 'を', 'を': 'お', 'じ': 'ぢ', 'ぢ': 'じ', 'ず': 'づ', 'づ': 'ず', 'つ': 'っ', 'っ': 'つ' }; // the ear cannot tell them apart: never offered together
+const picOK = (c, k) => !NOSTART.has(c) && !BY_EAR.has(c) && K[c].w[0] !== K[k].w[0]; // as a wrong answer: its word must not begin like the right one
 function distract(k, n, pictures) {
-  const lvT = lvOf(k), bad = c => c === k || c === SOUNDS_SAME[k] || (lvT < 4 && CONF[k] && CONF[k].has(c)) || (pictures && NOSTART.has(c));
-  const known = shuffle(ORDER.filter(c => lvOf(c) >= 1 && !bad(c)));
-  const other = shuffle(ORDER.filter(c => lvOf(c) === 0 && !bad(c)));
+  const lvT = lvOf(k), bad = c => c === k || c === SOUNDS_SAME[k] || (lvT < 4 && CONF[k] && CONF[k].has(c)) || (pictures && !picOK(c, k));
+  const known = shuffle(ALL.filter(c => lvOf(c) >= 1 && !bad(c)));
+  const other = shuffle((isNext(k) ? ALL : ORDER).filter(c => lvOf(c) === 0 && !bad(c)));
   let list = [...known, ...other];
   if (lvT >= 4 && CONF[k]) {
-    const look = shuffle([...CONF[k]].filter(c => lvOf(c) >= 1 && !(pictures && NOSTART.has(c))));
+    const look = shuffle([...CONF[k]].filter(c => lvOf(c) >= 1 && !(pictures && !picOK(c, k))));
     if (look.length) list = [look[0], ...list.filter(c => c !== look[0])];
   }
   return list.slice(0, n - 1);
 }
 // Every line a lesson can say, in the order it will probably be needed.
-const lessonClips = steps => steps.flatMap(s => s.t === 'word' ? ['m:' + s.w, 'w:' + s.w, ...[...s.w].map(c => 'k:' + c)]
-  : [...(s.t === 'intro' ? ['p:new', 'w:' + K[s.k].w, 'i:' + s.k] : []), 'f:' + s.k, 'x:' + s.k, 'l:' + s.k, 'h:' + s.k, 'w:' + K[s.k].w, 'r:' + s.k]);
+const lessonClips = steps => steps.flatMap(s => s.t === 'word' || s.t === 'rword' ? ['m:' + s.w, 'w:' + s.w, ...units(s.w).map(c => 'k:' + c)]
+  : [...(s.t === 'intro' ? ['p:new', 'w:' + K[s.k].w, ...(MARK[s.k] ? ['k:' + MARK[s.k][0]] : []), 'i:' + s.k] : []), 'f:' + s.k, 'x:' + s.k, 'l:' + s.k, 'h:' + s.k, 'w:' + K[s.k].w, 'r:' + s.k]);
 function startLesson() {
   const steps = buildLesson();
   S = { steps, pos: 0, first: 0, solved: 0, combo: 0, maxCombo: 0, words: 0, newL: [], got: [], marks: steps.map(() => '') };
@@ -1878,7 +1972,7 @@ function step() {
   S.locked = false; st.missed = false;
   $('#choices').innerHTML = ''; $('#actions').innerHTML = ''; $('#combo').textContent = S.combo >= 3 ? `${S.combo}かい つづけて せいかい!` : '';
   renderDots();
-  ({ intro: showIntro, match: showChoice, listen: showChoice, pic: showChoice, read: showChoice, word: showWord })[st.t](st);
+  ({ intro: showIntro, match: showChoice, listen: showChoice, pic: showChoice, read: showChoice, word: showWord, rword: showRead })[st.t](st);
 }
 function renderDots() {
   $('#dots').innerHTML = S.steps.filter(s => !s.retry).map(s => `<i class="${S.marks[s.idx] || (S.cur && !S.cur.retry && S.cur.idx === s.idx ? 'now' : '')}"></i>`).join('');
@@ -1890,6 +1984,9 @@ function promptOf(st) {
   if (st.t === 'listen') return ['l:' + st.k];
   if (st.t === 'match' || st.t === 'pic') return ['f:' + st.k];
   if (st.t === 'read') return ['p:read'];
+  if (st.t === 'rword') return ['p:rword'];
+  if (st.t === 'intro' && st.k === 'っ') return ['p:new', 'p:tsu', 'x:っ'];
+  if (st.t === 'intro' && MARK[st.k]) return ['p:new', 'k:' + MARK[st.k][0], 'p:' + MARK[st.k][2], 'i:' + st.k];
   if (st.t === 'intro') return ['p:new', 'w:' + K[st.k].w, 'i:' + st.k];
   if (st.t === 'word') return ['m:' + st.w];
   return [];
@@ -1904,9 +2001,10 @@ function showIntro(st) {
     const d = today(); if (!d.newL.includes(k)) d.newL.push(k);
     S.newL.push(k); save();
   }
-  $('#qPrompt').innerHTML = 'あたらしい もじ' + readAloud(clipText('i:' + k));
+  const mk = MARK[k];
+  $('#qPrompt').innerHTML = 'あたらしい もじ' + (mk ? ` <span class="sum"><b>${mk[0]}</b> ＋ <b>${mk[1]}</b> → <b>${k}</b></span>` : '') + readAloud(clipText('i:' + k));
   $('#stage').innerHTML = `<div class="intro"><button class="intropic" data-clip="w:${w}"><span class="em">${K[k].em}</span><span class="iw">${hl(w, k)}</span></button>` +
-    `<span class="arrow" aria-hidden="true">▼</span><button class="bigkana" data-clip="x:${k}">${k}</button></div>`;
+    `<span class="arrow" aria-hidden="true">▼</span><button class="bigkana" data-clip="x:${k}">${kh(k)}</button></div>`;
   $('#actions').innerHTML = '<div class="actions"><button class="bigbtn alt" id="aAgain">🔊 もういちど</button><button class="bigbtn" id="aNext">つぎへ ▶</button></div>';
   $('#aAgain').onclick = () => say('i:' + k);
   $('#aNext').onclick = () => { sfx('tap'); S.marks[st.idx] = 'ok'; S.pos++; step(); };
@@ -1929,7 +2027,7 @@ function showChoice(st) {
     $('#spk').onclick = replay;
   } else {
     $('#qPrompt').innerHTML = 'この もじで はじまる のは どれ?' + readAloud('この文字で始まるのはどれ?');
-    $('#stage').innerHTML = `<div class="kanabig">${k}</div>`;
+    $('#stage').innerHTML = `<div class="kanabig">${kh(k)}</div>`;
   }
   // On match tiles each letter carries its own picture, so a child who knows only the pictures can still answer — and sees the letter beside it.
   const faint = st.t === 'match' && !st.retry && lvOf(k) >= 2 ? ' faint' : '';
@@ -1937,22 +2035,55 @@ function showChoice(st) {
   $('#choices').innerHTML = opts.map(c => pics
     ? `<button class="ch p" data-v="${c}" aria-label="${K[c].w}">${K[c].em}</button>`
     : st.t === 'match'
-      ? `<button class="ch k withpic" data-v="${c}"><span class="te${faint}">${K[c].em}</span><span>${c}</span></button>`
-      : `<button class="ch k" data-v="${c}">${c}</button>`).join('');
+      ? `<button class="ch k withpic" data-v="${c}"><span class="te${faint}">${K[c].em}</span><span>${kh(c)}</span></button>`
+      : `<button class="ch k" data-v="${c}">${kh(c)}</button>`).join('');
   say(promptOf(st));
 }
 function showWord(st) {
-  const ls = [...st.w];
+  const ls = units(st.w);
   D.lateWords = [...D.lateWords.filter(w => w !== st.w), st.w].slice(-12); save();
   st.fill = 0;
-  const extra = shuffle(met().filter(c => !ls.includes(c) && !ls.includes(SOUNDS_SAME[c]))).slice(0, ls.length <= 2 ? 2 : 1);
+  const extra = shuffle(met().filter(c => !ls.includes(c) && !ls.includes(SOUNDS_SAME[c]) && (c.length === 1 || /[ゃゅょ]/.test(c)))).slice(0, ls.length <= 2 ? 2 : 1);
   $('#qPrompt').innerHTML = 'ことばを つくろう' + readAloud(`${st.w}、を作ってね`);
   $('#stage').innerHTML = `<button class="picbig" data-clip="w:${st.w}" aria-label="${st.w}">${st.em}</button>` +
     `<div class="wslots">${ls.map((_, i) => `<span class="wslot${i ? '' : ' cur'}"></span>`).join('')}</div>`;
   const tiles = shuffle([...ls, ...extra]);
   $('#choices').style.setProperty('--cols', tiles.length > 4 ? 3 : tiles.length);
-  $('#choices').innerHTML = tiles.map(c => `<button class="ch t" data-v="${c}">${c}</button>`).join('');
+  $('#choices').innerHTML = tiles.map(c => `<button class="ch t" data-v="${c}">${kh(c)}</button>`).join('');
   say(promptOf(st));
+}
+// Reading: the word alone, pick its picture. Nothing says the word before the answer; a tap on a letter says that letter.
+function showRead(st) {
+  const opts = shuffle([[st.w, st.em], ...readOthers(st.w, st.retry || readCount() < 3 ? 1 : 2)]);
+  prefetch(opts.map(([w]) => 'w:' + w));
+  $('#qPrompt').innerHTML = 'この ことばは どれ?' + readAloud('このことばはどれ?');
+  $('#stage').innerHTML = `<div class="readword">${units(st.w).map(c => `<button data-clip="k:${c}">${c}</button>`).join('')}</div><small class="readtip">もじを おすと、おとが きけるよ</small>`;
+  $('#choices').style.setProperty('--cols', opts.length);
+  $('#choices').innerHTML = opts.map(([w, em]) => `<button class="ch p" data-v="${w}" aria-label="${w}">${em}</button>`).join('');
+  say(promptOf(st));
+}
+async function readTap(st, b, v) {
+  if (v !== st.w) {
+    b.classList.add('ng'); b.disabled = true; sfx('ng');
+    if (!st.missed) {
+      st.missed = true; S.combo = 0; $('#combo').textContent = '';
+      if (!st.retry) { S.solved++; D.solved++; S.marks[st.idx] = 'ng'; S.steps.push({ t: 'rword', w: st.w, em: st.em, retry: true, idx: S.steps.length }); save(); renderDots(); }
+    }
+    $(`#choices .ch[data-v="${st.w}"]`)?.classList.add('hint');
+    say(['p:korewa', 'w:' + v, ...units(st.w).map(c => 'k:' + c), 'w:' + st.w]);
+    return;
+  }
+  b.classList.add('ok'); [...$('#choices').children].forEach(x => x.classList.remove('hint'));
+  S.locked = true;
+  if (!st.missed) {
+    S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+    if (!st.retry) { S.solved++; S.first++; D.solved++; D.correct++; S.marks[st.idx] = 'ok'; D.reads[st.w] = Math.min(99, (D.reads[st.w] || 0) + 1); save(); }
+  }
+  renderDots(); sfx('ok'); pop(st.em);
+  const my = S;
+  await Promise.race([say(['w:' + st.w, st.missed ? 'p:soso' : 'p:yometa']), wait(3600)]);
+  await wait(250);
+  if (S === my) { S.pos++; step(); }
 }
 const pop = em => { const el = $('#pop'); el.textContent = em; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
 $('#choices').addEventListener('click', e => {
@@ -1960,6 +2091,7 @@ $('#choices').addEventListener('click', e => {
   if (!b || !S || S.locked || b.disabled) return;
   const st = S.cur, v = b.dataset.v;
   if (st.t === 'word') return wordTap(st, b, v);
+  if (st.t === 'rword') return readTap(st, b, v);
   if (v === st.k) { b.classList.add('ok'); [...$('#choices').children].forEach(x => { x.classList.remove('hint'); }); return success(st); }
   b.classList.add('ng'); b.disabled = true; miss(st, v);
 });
@@ -1992,7 +2124,7 @@ async function success(st) {
   if (S === my) { S.pos++; step(); }
 }
 async function wordTap(st, b, v) {
-  const ls = [...st.w], need = ls[st.fill];
+  const ls = units(st.w), need = ls[st.fill];
   if (v !== need) {
     sfx('ng'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     if (!st.missed) { st.missed = true; S.combo = 0; }
@@ -2003,7 +2135,7 @@ async function wordTap(st, b, v) {
   b.classList.add('used'); b.disabled = true;
   [...$('#choices').children].forEach(x => x.classList.remove('hint'));
   const slots = document.querySelectorAll('.wslot');
-  slots[st.fill].textContent = v; slots[st.fill].classList.add('on'); slots[st.fill].classList.remove('cur');
+  slots[st.fill].innerHTML = kh(v); slots[st.fill].classList.add('on'); slots[st.fill].classList.remove('cur');
   st.fill++;
   if (st.fill < ls.length) { slots[st.fill].classList.add('cur'); sfx('tap'); say('k:' + v); return; }
   S.locked = true;
@@ -2037,7 +2169,7 @@ function finishLesson() {
   const rc = S.got.length ? 'res3' : pick(['res0', 'res1', 'res2']);
   $('#resMsg').textContent = PHRASES[rc];
   $('#resScore').innerHTML = S.solved ? `<span class="num">${S.solved}</span>もん ちゅう <span class="num">${S.first}</span>もん 1かいめで せいかい` : '';
-  const tiles = (ks, cls) => `<div class="tilerow">${ks.map((k, i) => `<button class="tile${cls}" data-clip="i:${k}" style="animation-delay:${i * .15}s"><span class="tk">${k}</span><span class="te">${K[k].em}</span></button>`).join('')}</div>`;
+  const tiles = (ks, cls) => `<div class="tilerow">${ks.map((k, i) => `<button class="tile${cls}" data-clip="i:${k}" style="animation-delay:${i * .15}s"><span class="tk">${kh(k)}</span><span class="te">${K[k].em}</span></button>`).join('')}</div>`;
   $('#resLetters').innerHTML = (S.newL.length ? `<p class="reslabel">きょう あった もじ</p>${tiles(S.newL, '')}` : '') +
     (S.got.length ? `<p class="reslabel">🌸 おぼえた!</p>${tiles(S.got, ' got')}` : '');
   $('#resGains').innerHTML = gainsHTML(r);
@@ -2238,16 +2370,17 @@ $('#roomWrap').addEventListener('pointercancel', () => endDrag(null));
 let boardSel = 'あ';
 function renderBoard() {
   const k = boardSel;
-  $('#bPrev').innerHTML = `<span class="bk">${k}</span><span class="bw"><span class="em">${K[k].em}</span><span>${K[k].w}</span></span>`;
-  $('#board').innerHTML = ROWS.map(row => row.map(c => {
+  $('#bPrev').innerHTML = `<span class="bk">${kh(k)}</span>` + (K[k] ? `<span class="bw"><span class="em">${K[k].em}</span><span>${K[k].w}</span></span>` : '');
+  const cells = rows => rows.map(row => row.map(c => {
     if (!c) return '<span class="bt blank"></span>';
     const L = D.letters[c], state = L && L.m ? 'got' : L && L.lv ? 'learn' : 'no';
-    return `<button class="bt ${state}${c === k ? ' sel' : ''}" data-k="${c}" aria-label="${c}"><span class="bk">${c}</span>` +
+    return `<button class="bt ${state}${c === k ? ' sel' : ''}" data-k="${c}" aria-label="${c}"><span class="bk">${kh(c)}</span>` +
       (state === 'learn' ? `<span class="bd">${dotsOf(L.lv)}</span>` : '') + (state !== 'no' ? `<span class="bem">${K[c].em}</span>` : '') + '</button>';
   }).join('')).join('');
+  $('#board').innerHTML = cells(ROWS) + (nextOpen() ? '<h3 class="bsub">つぎの もじ</h3>' + cells(NEXT_ROWS) : ''); // the next stage stays out of sight until it opens
 }
-$('#board').addEventListener('click', e => { const b = e.target.closest('.bt[data-k]'); if (!b) return; boardSel = b.dataset.k; renderBoard(); say('i:' + boardSel); });
-$('#bPrev').addEventListener('click', () => say('i:' + boardSel));
+$('#board').addEventListener('click', e => { const b = e.target.closest('.bt[data-k]'); if (!b) return; boardSel = b.dataset.k; renderBoard(); say((K[boardSel] ? 'i:' : 'k:') + boardSel); });
+$('#bPrev').addEventListener('click', () => say((K[boardSel] ? 'i:' : 'k:') + boardSel));
 $('#btnBoard').addEventListener('click', () => {
   sfx('tap'); const m = met(); boardSel = m.length ? m[m.length - 1] : 'あ'; renderBoard(); show('Board');
   const d = today();
@@ -2328,15 +2461,17 @@ function voiceInfo() {
 function renderParents() {
   const m = met();
   $('#stMet').textContent = m.length;
-  $('#stGot').textContent = gotCount();
+  $('#stGot').textContent = gotAll();
   $('#stRate').textContent = D.solved ? Math.round(D.correct / D.solved * 100) + '%' : '-';
   const weak = m.map(k => ({ k, ...D.letters[k] })).filter(x => x.ng >= 2).sort((a, b) => b.ng / (b.ok + b.ng) - a.ng / (a.ok + a.ng)).slice(0, 5);
   $('#weakLine').textContent = weak.length ? `まちがえやすい文字: ${weak.map(x => `${x.k}(${x.ng}回)`).join('、')}` : m.length ? 'まちがえやすい文字は まだ ありません。' : 'まだ おけいこの記録がありません。';
-  $('#kTable').innerHTML = '<tbody>' + ROWS.map(row => `<tr><th>${row[0]}行</th>${row.map(c => {
+  $('#kTable').innerHTML = '<tbody>' + [...ROWS, ...(nextOpen() ? NEXT_ROWS : [])].map(row => `<tr><th>${row[0] === 'かあ' ? 'のばす音' : row[0] === 'おお' ? '' : row[0] === 'っ' ? '小さいっ' : row[0] + '行'}</th>${row.map(c => {
     if (!c) return '<td class="e"></td>';
+    if (!K[c]) return `<td><span class="k">${c}</span><span class="c">表だけ</span></td>`;
     const L = D.letters[c];
     return `<td class="${L && L.m ? 'g' : ''}"><span class="k">${c}</span><span class="lv">${dotsOf(L ? L.lv : 0)}</span><span class="c">${L ? `${L.ok}/${L.ng}` : '-'}</span></td>`;
   }).join('')}</tr>`).join('') + '</tbody>';
+  $('#readLine').hidden = !nextOpen(); $('#readLine').textContent = `読めたことば: ${readCount()}こ / ${WORDS.length}こ`;
   $('#stStreak').textContent = streak();
   $('#stBest').textContent = D.bestStreak;
   $('#stDays').textContent = totalDays();
