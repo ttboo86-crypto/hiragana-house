@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="hiragana-pwa-version" content="20261223081219">
+<meta name="hiragana-pwa-version" content="20261223165042">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ひらがなハウス">
 <meta name="theme-color" content="#e04f6f">
@@ -423,6 +423,10 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
 .trophy.have { border-color: var(--sun); }
 .trophy.no .em { filter: grayscale(1); opacity: .3; }
 
+#saveWarn { box-sizing: border-box; margin: 0 0 12px; padding: 12px 14px; border-radius: 18px; border: 3px solid #c8452f; background: #fff4e3; color: #4a2a22; display: grid; gap: 6px; justify-items: center; text-align: center; font-weight: 700; }
+#saveWarn[hidden] { display: none; }
+#saveWarn b { font-size: 1.05rem; } #saveWarn small { font-size: .78rem; line-height: 1.5; text-align: left; font-weight: 500; }
+#saveWarn button { min-height: 44px; padding: 6px 18px; border: 0; border-radius: 999px; background: #c8452f; color: #fff; font: inherit; font-weight: 900; cursor: pointer; }
 #voiceWarn { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 45; background: var(--ink); color: var(--bg); border-radius: 16px; padding: 12px 16px; font-weight: 700; font-size: .9rem; text-align: center; max-width: 548px; margin: 0 auto; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; width: 100%; height: 100%; }
@@ -459,6 +463,12 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
 </head>
 <body>
 <div class="app">
+  <div id="saveWarn" role="alert" hidden>
+    <b>⚠️ きろくが ほぞん できて いません</b>
+    <span>おうちの かたに みせてね</span>
+    <small>おうちの方へ: このままアプリを閉じると、いまの記録が消えることがあります。端末の空き容量を増やしてから、下のボタンを押してください。直らないときは、ホームの「おうちの かたへ」にある「コードをコピー」で控えを取ってください。</small>
+    <button type="button" id="saveAgain">もういちど ほぞんする</button>
+  </div>
 
   <!-- HOME -->
   <section class="screen" id="scrHome">
@@ -611,6 +621,7 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
       <p class="note" id="cloudStatus"></p>
       <p class="note" id="bkStatus"></p>
       <p class="note" id="bkPersist" hidden></p>
+      <p class="note" id="bkOne" hidden>記録は保存できていますが、2か所ある保存先のうち1か所に書き込めませんでした。端末の空き容量を確かめて、「コードをコピー」で控えを取っておくと安心です。</p>
       <div class="bkbtns">
         <button class="bigbtn" id="bkSave">バックアップを保存</button>
         <button class="bigbtn alt" id="bkCopy">コードをコピー</button>
@@ -625,7 +636,7 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
         <button class="bigbtn alt" id="bkLoad">このコードで戻す</button>
         <p class="note" id="bkMsg"></p>
       </details>
-      <p class="note" id="bkNote">記録はおけいこのたびにClaudeのサーバーへ自動で保存されます(保護者のClaudeアカウント専用の場所で、ほかの人には見えません)。念のため、ときどき「バックアップを保存」か「コードをコピー」をしておくと安心です。</p>
+      <p class="note" id="bkNote">記録はこの端末の中だけに保存されます(ほかの端末とは同期しません)。月に1回、「コードをコピー」をしてメモに貼っておいてください。端末をなくしたり初期化したりしても、そのコードから戻せます。</p>
       <p class="note" id="bkVer" hidden></p>
       <p class="note" id="privLink" hidden><a href="privacy.html" style="display:inline-block;padding:10px 0;color:inherit">プライバシーポリシー</a></p>
     </div>
@@ -742,14 +753,28 @@ const idb = (() => {
     get: k => open().then(db => db && new Promise(res => {
       try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); }
     })),
-    set: (k, v) => open().then(db => { if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }),
+    // -> true once it is really written, false when it could not be (then the next save opens the store afresh)
+    set: (k, v) => open().then(db => !!db && new Promise(res => {
+      setTimeout(() => res(false), 8000);
+      try { const t = db.transaction('kv', 'readwrite'); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); t.objectStore('kv').put(v, k); } catch (e) { res(false); }
+    })).then(ok => { if (!ok) p = null; return ok; }),
   };
 })();
 function storeLocal() {
   const s = JSON.stringify(D);
-  try { localStorage.setItem(STORE, s); } catch (e) {}
-  idb.set(STORE, s);
+  let ls = false; try { localStorage.setItem(STORE, s); ls = true; } catch (e) {}
+  const n = ++SAVED.n; idb.set(STORE, s).then(db => { if (n === SAVED.n) { SAVED.ls = ls; SAVED.db = db; saveWarn(); } });
 }
+// Did the last save reach at least one of the two places on this device? If neither, the child and the parents are told (the notice stays until a save works again).
+const SAVED = { n: 0, ls: true, db: true };
+function saveWarn() {
+  let online = false; try { online = !!cloud.ref && cloud.status !== 'err'; } catch (e) {} // the online copy has it
+  const bad = !SAVED.ls && !SAVED.db && !online, el = $('#saveWarn');
+  if (el.hidden === bad) el.hidden = !bad;
+  if (!bad) $('#saveAgain').textContent = 'もういちど ほぞんする';
+  const one = $('#bkOne'); one.hidden = bad || online || (SAVED.ls && SAVED.db);
+}
+$('#saveAgain').addEventListener('click', e => { e.target.textContent = 'ほぞんして います…'; save(); setTimeout(() => { e.target.textContent = 'もういちど ほぞんする'; }, 1500); });
 function save() { D.savedAt = Date.now(); storeLocal(); cloudSave(); }
 const hasProgress = x => !!x && (x.solved > 0 || Object.keys(x.letters || {}).length > 0);
 
@@ -2424,13 +2449,12 @@ let pending = null;
 // Home-screen app build (no cloud save): say the records live only on this device, whether the browser
 // keeps them when space runs low, and which app version is running. With cloud save on nothing changes.
 function cloudOff() { try { return cloud.status === 'off'; } catch (e) { return false; } }
+const NOTE_ONLINE = '記録はこの端末の中と、保護者のアカウント専用のオンラインの保存場所に、自動で保存されます(ほかの人には見えません)。念のため、ときどき「バックアップを保存」か「コードをコピー」をしておくと安心です。';
 function showPersist() {
   const el = $('#bkPersist'), note = $('#bkNote'), ver = $('#bkVer');
-  if (note.dataset.cloudText === undefined) note.dataset.cloudText = note.textContent;
+  if (note.dataset.localText === undefined) note.dataset.localText = note.textContent;
   const off = cloudOff();
-  note.textContent = off
-    ? '記録はこの端末の中だけに保存されます(ほかの端末とは同期しません)。月に1回、「コードをコピー」をしてメモに貼っておいてください。端末をなくしたり初期化したりしても、そのコードから戻せます。'
-    : note.dataset.cloudText;
+  note.textContent = off ? note.dataset.localText : NOTE_ONLINE;
   el.textContent = ''; el.hidden = true;
   try {
     if (off && navigator.storage && navigator.storage.persisted) {
@@ -2536,11 +2560,11 @@ function confetti() {
 /* ---------- cloud save: the viewer's private document in this artifact's db ---------- */
 const cloud = { ref: null, status: 'checking', at: 0, busy: false, dirty: false, timer: 0 };
 const CLOUD_TEXT = {
-  checking: ['☁ じゅんびちゅう', 'クラウド保存: 接続中…'],
-  saving: ['☁ ほぞんちゅう', 'クラウド保存: 保存中…'],
+  checking: ['☁ じゅんびちゅう', 'オンライン保存: 接続中…'],
+  saving: ['☁ ほぞんちゅう', 'オンライン保存: 保存中…'],
   ok: ['☁ ほぞんずみ', ''],
-  off: ['', 'クラウド保存: この画面では使えません(この端末の中だけに保存されます)'],
-  err: ['☁ ほぞんできなかった', 'クラウド保存: 保存できませんでした。通信状態を確認してください(この端末の中には保存されています)'],
+  off: ['', '保存先: この端末の中'],
+  err: ['☁ ほぞんできなかった', 'オンライン保存: 保存できませんでした。通信状態を確認してください(この端末の中には保存されています)'],
 };
 function setCloud(status) {
   cloud.status = status;
@@ -2548,9 +2572,9 @@ function setCloud(status) {
   $('#cloudBadge').textContent = badge;
   $('#cloudBadge').classList.toggle('err', status === 'err');
   $('#cloudStatus').textContent = status === 'ok'
-    ? `クラウド保存: 有効(最終保存 ${new Date(cloud.at || Date.now()).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})。Claudeに同じアカウントでログインすれば、どの端末でも続きから遊べます。`
+    ? `オンライン保存: 有効(最終保存 ${new Date(cloud.at || Date.now()).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})。同じアカウントで開けば、ほかの端末でも続きから遊べます。`
     : line;
-  showPersist();
+  showPersist(); saveWarn();
 }
 function cloudSave() {
   if (!cloud.ref) return;
@@ -2624,7 +2648,7 @@ document.addEventListener('visibilitychange', () => {
 
 let bootAt = D.savedAt;
 renderHome();
-setCloud('checking');
+setCloud(window.claude && window.claude.use ? 'checking' : 'off'); // nothing to wait for when the app keeps its records on this device only
 undoLoad();
 loadVoice();
 voiceInfo();
