@@ -3,11 +3,12 @@
 // manifest, icons, fonts.css, the font files the app's text needs, voice.json and all voice bundles).
 // Never touches localStorage / IndexedDB: the child's records live there, not in this cache.
 const PREFIX = 'hiragana-house-';
-const CACHE = PREFIX + '20261223062517';
+const CACHE = PREFIX + '20261223081219';
 const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './privacy.html',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -259,7 +260,8 @@ self.addEventListener('fetch', e => {
   // whole voice bundles itself, so this path is not used today (PWA-SPEC.md 3.4).
   if (req.headers.has('range')) return;
 
-  if (req.mode === 'navigate') {
+  // (privacy.html is a page of its own: it takes the ordinary way below.)
+  if (req.mode === 'navigate' && !url.pathname.endsWith('/privacy.html')) {
     // The page: the index.html that was stored together with this version's other files. It is never refreshed on its own:
     // a new page next to old files is a broken mix when an update stops half way. A new version arrives as a whole
     // (install above stores every file or nothing) and is used the next time the app is opened.

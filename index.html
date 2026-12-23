@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="hiragana-pwa-version" content="20261223062517">
+<meta name="hiragana-pwa-version" content="20261223081219">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ひらがなハウス">
 <meta name="theme-color" content="#e04f6f">
@@ -627,6 +627,7 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
       </details>
       <p class="note" id="bkNote">記録はおけいこのたびにClaudeのサーバーへ自動で保存されます(保護者のClaudeアカウント専用の場所で、ほかの人には見えません)。念のため、ときどき「バックアップを保存」か「コードをコピー」をしておくと安心です。</p>
       <p class="note" id="bkVer" hidden></p>
+      <p class="note" id="privLink" hidden><a href="privacy.html" style="display:inline-block;padding:10px 0;color:inherit">プライバシーポリシー</a></p>
     </div>
     <div class="panel">
       <h3>せってい</h3>
@@ -2444,7 +2445,7 @@ function showPersist() {
   const vm = document.querySelector('meta[name="hiragana-pwa-version"]');
   ver.textContent = ''; ver.hidden = true;
   if (!vm) return;
-  ver.textContent = 'アプリの版: ' + vm.content; ver.hidden = false;
+  ver.textContent = 'アプリの版: ' + vm.content; ver.hidden = false; $('#privLink').hidden = false; // privacy.html exists only in the PWA
   try {
     caches.keys().then(keys => {
       if (keys.filter(k => k.startsWith('hiragana-house-')).length !== 1) ver.textContent = 'アプリの版: ' + vm.content + '(更新中)';
