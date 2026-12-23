@@ -3,7 +3,7 @@
 // manifest, icons, fonts.css, the font files the app's text needs, voice.json and all voice bundles).
 // Never touches localStorage / IndexedDB: the child's records live there, not in this cache.
 const PREFIX = 'hiragana-house-';
-const CACHE = PREFIX + '20261223165042';
+const CACHE = PREFIX + '20261223215034';
 const PRECACHE = [
   './',
   './index.html',
@@ -14,17 +14,17 @@ const PRECACHE = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './voice.json',
-  './voice-0.4cee9278.mp3',
-  './voice-1.2629b165.mp3',
-  './voice-2.ca08f36a.mp3',
-  './voice-3.029d9ee6.mp3',
-  './voice-4.d380270e.mp3',
-  './voice-5.57acfe3f.mp3',
-  './voice-6.0a724560.mp3',
-  './voice-7.1de59f5d.mp3',
-  './voice-8.a46dbe34.mp3',
-  './voice-9.687a7ee0.mp3',
-  './voice-10.271d97f2.mp3',
+  './voice-0.ae8efa87.mp3',
+  './voice-1.565feaed.mp3',
+  './voice-2.9b845bd6.mp3',
+  './voice-3.8b36adc3.mp3',
+  './voice-4.a4b562e1.mp3',
+  './voice-5.bbd7b878.mp3',
+  './voice-6.5c3967ab.mp3',
+  './voice-7.eef4069e.mp3',
+  './voice-8.a6192b96.mp3',
+  './voice-9.26ee9aa6.mp3',
+  './voice-10.68194601.mp3',
   './fonts/fonts.css',
   './fonts/fredoka-X7n64b87HvSqjb_WIi2yDCRwoQ_k7367_DWu89U.woff2',
   './fonts/kleeone-LDI2apCLNRc6A8oT4pbYF8OpG_bEg9BQg0jk5IC-EIRaB2yYJkvAGA.3.woff2',

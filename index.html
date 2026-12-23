@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="hiragana-pwa-version" content="20261223165042">
+<meta name="hiragana-pwa-version" content="20261223215034">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ひらがなハウス">
 <meta name="theme-color" content="#e04f6f">
@@ -457,6 +457,7 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
 .room.garden { background: linear-gradient(#bfe8ff, #e9f7ff 70%, #dff3d4); }
 .gbox.over { border-style: solid; background: color-mix(in srgb, var(--leaf) 35%, var(--paper)); transform: scale(1.03); }
 .gbox { transition: transform .12s, background .12s; border: 3px dashed var(--leaf); border-radius: 16px; padding: 12px; text-align: center; font-weight: 900; background: var(--ok-soft); }
+.bigbtn.lead { min-height: 96px; font-size: 1.5rem; animation: buyglow 1.6s ease-in-out infinite; } .bigbtn.lead .gift { font-size: 2rem; vertical-align: middle; }
 .item.buy { border-color: var(--sun); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun) 45%, transparent); animation: buyglow 1.6s ease-in-out infinite; }
 @keyframes buyglow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 25%, transparent); } }
 </style>
@@ -661,8 +662,8 @@ table.kt .c { color: var(--muted); font-size: .66rem; display: block; font-famil
     </div>
     <div class="panel">
       <h3>このアプリの考え方</h3>
-      <p class="note">【文字を読めなくても遊べる】問題はすべて音声で流れます(声: VOICEVOX:ずんだもん)。🔊ボタンでいつでも聞き直せます。iPhoneがマナーモードだと音が出ないことがあります。声が出ないときは、問題の上の小さな文字を読んであげてください。</p>
-      <p class="note">【少しずつ覚える】新しい文字は1回のおけいこで最大2文字、1日に設定した数まで。まだ定着していない文字が3つ以上あるうちは新しい文字を出さず、復習を優先します。「あいうえお」の順に進みます。</p>
+      <p class="note">【文字を読めなくても遊べる】問題はすべて音声で流れます(声: VOICEVOX:ずんだもん)。🔊ボタンでいつでも聞き直せます。iPhoneがマナーモードだと音が出ないことがあります。声が小さいときは、声が流れている間に端末の音量ボタンを上げてください(着信音ではなく「メディア」の音量です)。イヤホンや車などのBluetoothにつながっていないかも確かめてください。声が出ないときは、問題の上の小さな文字を読んであげてください。</p>
+      <p class="note">【少しずつ覚える】いちばん最初のおけいこは、6場面だけの短いものです。新しい文字は1回のおけいこで最大2文字、1日に設定した数まで。まだ定着していない文字が3つ以上あるうちは新しい文字を出さず、復習を優先します。「あいうえお」の順に進みます。</p>
       <p class="note">【文字は必ず「もの」と一緒に】文字だけを覚えさせるのではなく、「ありの、あ」のように身近なものの絵と名前に結びつけます。①🐜の絵と「あり」から「あ」に出会う → ②「ありの あ は どれ?」と聞かれ、絵つきの文字カードから選ぶ(絵を手がかりに必ず正解できる) → ③カードの絵がうすくなる → ④問題の絵だけを手がかりに文字を選ぶ → ⑤音だけで選ぶ・文字を見て絵を選ぶ(=読めている)。慣れるにつれて手がかりの絵を少しずつ外していき、形が似た文字(さ・ち、ね・れ・わ など)も混ぜて見分ける練習をします。</p>
       <p class="note">【忘れにくくする】習熟度3までは同じ日に上がりますが、4と5は「別の日に正解したとき」だけ上がります。最短でも3日にわたって正解した文字が「覚えた」になります。まちがえると習熟度が1つ下がり、その文字はおけいこの最後にもう一度出ます。</p>
       <p class="note">【まちがえても叱らない】まちがえると正しい文字が光り、その文字を押して先に進みます(失敗のまま終わらせない「誤りなし学習」)。覚えた文字が増えると「いぬ」「ねこ」などの言葉づくりも出てきます。</p>
@@ -721,7 +722,7 @@ const WORDS = [['いぬ', '🐶'], ['ねこ', '🐱'], ['くま', '🐻'], ['か
 const STORE = 'hiragana-house-v1';
 const RATES = [0.88, 1, 1.12];
 const fresh = () => ({ ver: 3, letters: {}, solved: 0, correct: 0, sound: true, voice: true, rate: 1, newPerDay: 2, name: '',
-  fruit: 0, days: {}, items: [], badges: [], bestStreak: 0, savedAt: 0, lastBackup: 0, note: '',
+  fruit: 0, days: {}, items: [], badges: [], bestStreak: 0, savedAt: 0, lastBackup: 0, note: '', lateWords: [], // words built lately, newest last
   room: { wall: 'cream', floor: 'wood', iso: {}, stored: [] },
   garden: { iso: {}, plants: [], boxed: {}, seq: 0 },
   pet: { v: 2, name: 'シマちゃん', named: false, show: true, born: '', fed: 0, fedDay: '', fedToday: 0, lastFed: '', woke: '', seen: 0, tail: 0 } });
@@ -735,6 +736,7 @@ function migrate(o) {
   d.pet = { ...fresh().pet, ...(o.pet || {}) };
   delete d.room.pos;
   d.letters = { ...(o.letters || {}) };
+  d.lateWords = Array.isArray(o.lateWords) ? o.lateWords.filter(w => typeof w === 'string').slice(-12) : [];
   if (!o.pet || o.pet.v !== 2) { const n = Object.values(d.letters).filter(l => l && l.lv >= 1).length; d.pet.v = 2; d.pet.seen = PET_AT.filter(t => n >= t).length - 1; }
   if (!RATES.includes(d.rate)) d.rate = 1;
   d.ver = 3;
@@ -1806,8 +1808,14 @@ $('#mascotLine').addEventListener('click', () => say('p:' + homeLine));
 
 /* ---------- lesson ---------- */
 let S = null;
+// The very first lesson is short (6 scenes with two letters), and its result leads straight to the shop.
 // One lesson: new letters (meet the picture and its letter → find "ありの あ" with pictures on the tiles), then reviews
 // weighted toward weak letters, and a word to build once enough letters are known.
+// A word that was not built lately: the last ones (up to 12, and always leaving at least two to choose from) are kept out.
+function pickWord(ws) {
+  const n = Math.min(12, Math.max(ws.length > 1 ? 1 : 0, ws.length - 2)), late = n ? D.lateWords.slice(-n) : [];
+  return pick(ws.filter(([w]) => !late.includes(w)));
+}
 function buildLesson() {
   const news = plannedNew(), steps = [];
   news.forEach(k => steps.push({ t: 'intro', k }, { t: 'match', k, n: 2 }));
@@ -1815,7 +1823,7 @@ function buildLesson() {
   const tk = todayKey();
   const lvP = k => news.includes(k) ? 1 : lvOf(k);
   const weight = k => { const lv = lvP(k); return [25, 25, 16, 9, 4, 1][Math.min(lv, 5)] + (lv >= 3 && lv < 5 && (D.letters[k] || {}).up !== tk ? 8 : 0); };
-  const nRev = 8 - news.length, max = pool.length <= 2 ? 3 : 2, count = {}, rev = [];
+  const nRev = met().length ? 8 - news.length : Math.max(0, 6 - news.length * 2), max = pool.length <= 2 ? 3 : 2, count = {}, rev = [];
   for (let i = 0; i < nRev; i++) {
     let cand = pool.filter(k => (count[k] || 0) < max && k !== rev[rev.length - 1]);
     if (!cand.length) cand = pool.filter(k => (count[k] || 0) < max);
@@ -1826,7 +1834,7 @@ function buildLesson() {
   }
   rev.forEach(k => steps.push({ t: 'q', k }));
   const ws = wordsAvail();
-  if (ws.length && rev.length >= 4) { const [w, em] = pick(ws); steps.splice(steps.length - 1, 1, { t: 'word', w, em }); }
+  if (ws.length && rev.length >= 4) { const [w, em] = pickWord(ws); steps.splice(steps.length - 1, 1, { t: 'word', w, em }); }
   return steps.map((s, i) => ({ ...s, idx: i }));
 }
 // The picture is the bridge to the letter, and it is taken away step by step as the letter becomes known:
@@ -1840,8 +1848,9 @@ function qType(k) {
   return r < .35 ? 'pic' : r < .65 ? 'listen' : 'read';
 }
 const nChoices = k => { const lv = lvOf(k); return lv <= 1 ? 2 : lv <= 3 ? 3 : 4; };
+const SOUNDS_SAME = { 'お': 'を', 'を': 'お' }; // the ear cannot tell them apart: never offered together
 function distract(k, n, pictures) {
-  const lvT = lvOf(k), bad = c => c === k || (lvT < 4 && CONF[k] && CONF[k].has(c)) || (pictures && NOSTART.has(c));
+  const lvT = lvOf(k), bad = c => c === k || c === SOUNDS_SAME[k] || (lvT < 4 && CONF[k] && CONF[k].has(c)) || (pictures && NOSTART.has(c));
   const known = shuffle(ORDER.filter(c => lvOf(c) >= 1 && !bad(c)));
   const other = shuffle(ORDER.filter(c => lvOf(c) === 0 && !bad(c)));
   let list = [...known, ...other];
@@ -1934,8 +1943,9 @@ function showChoice(st) {
 }
 function showWord(st) {
   const ls = [...st.w];
+  D.lateWords = [...D.lateWords.filter(w => w !== st.w), st.w].slice(-12); save();
   st.fill = 0;
-  const extra = shuffle(met().filter(c => !ls.includes(c))).slice(0, ls.length <= 2 ? 2 : 1);
+  const extra = shuffle(met().filter(c => !ls.includes(c) && !ls.includes(SOUNDS_SAME[c]))).slice(0, ls.length <= 2 ? 2 : 1);
   $('#qPrompt').innerHTML = 'ことばを つくろう' + readAloud(`${st.w}、を作ってね`);
   $('#stage').innerHTML = `<button class="picbig" data-clip="w:${st.w}" aria-label="${st.w}">${st.em}</button>` +
     `<div class="wslots">${ls.map((_, i) => `<span class="wslot${i ? '' : ' cur'}"></span>`).join('')}</div>`;
@@ -2022,6 +2032,7 @@ $('#btnQuit').addEventListener('click', e => {
 
 /* ---------- results ---------- */
 function finishLesson() {
+  const debut = !Object.values(D.days).some(d => d && d.sets > 0) && !D.items.length;
   const r = reward({ correct: S.first, solved: S.solved, combo: S.maxCombo, words: S.words, newL: S.newL, got: S.got });
   const rc = S.got.length ? 'res3' : pick(['res0', 'res1', 'res2']);
   $('#resMsg').textContent = PHRASES[rc];
@@ -2032,7 +2043,10 @@ function finishLesson() {
   $('#resGains').innerHTML = gainsHTML(r);
   lastGrew = !!r.grew;
   $('#btnSeeHouse').hidden = false;
-  $('#btnSeeHouse').textContent = 'おへやで おかいもの';
+  firstShop = debut && canBuyDaily();
+  $('#btnSeeHouse').innerHTML = firstShop ? '<span class="gift" aria-hidden="true">🎁</span> かぐを かいに いこう!' : 'おへやで おかいもの';
+  $('#btnSeeHouse').classList.toggle('lead', firstShop);
+  $('#btnAgain').hidden = firstShop;
   show('Result');
   sfx('fan'); confetti();
   const head = ['p:' + rc, 'p:fruit'], rest = [r.grew ? 'p:grew' : null, r.garden ? 'p:niwa' : null, r.gifts.length ? 'p:gift' : null, canBuyDaily() ? 'p:kaeru' : null], g = growDue(S.newL.length), my = S;
@@ -2043,10 +2057,16 @@ $('#resLetters').addEventListener('click', e => { const b = e.target.closest('[d
 $('#btnAgain').addEventListener('click', () => { sfx('tap'); startLesson(); });
 $('#btnHome').addEventListener('click', () => { renderHome(); show('Home'); if (canBuyDaily()) say('p:kaeru'); });
 $('#btnStart').addEventListener('click', () => { sfx('tap'); startLesson(); });
-$('#btnSeeHouse').addEventListener('click', () => { editMode = false; viewArea = 'room'; renderHouse(null, lastGrew); show('House'); });
+$('#btnSeeHouse').addEventListener('click', () => {
+  editMode = false; viewArea = 'room'; if (firstShop) shopTab = 'furn';
+  renderHouse(null, lastGrew); show('House');
+  if (!firstShop) return;
+  firstShop = false; sfx('tap'); say(['p:h3', 'p:kaeru']); // right to the shelf: what can be bought glows, and a tap says its name
+  $('#shopTabs').scrollIntoView({ block: 'start' });
+});
 
 /* ---------- my room: shop, arranging ---------- */
-let editMode = false, shopTab = 'furn', drag = null, lastGrew = false;
+let editMode = false, shopTab = 'furn', drag = null, lastGrew = false, firstShop = false;
 const TABS = { room: [['furn', '🛏️ かぐ・どうぶつ'], ['deco', '🎨 かべ・ゆか']], garden: [['flower', '🌷 はな・そだてる'], ['play', '⚽ あそぶ・どうぶつ']] };
 const shopOrder = SHOP.map((s, i) => [s, i]).sort((p, q) => (p[0].gift ? 99 : p[0].lv) - (q[0].gift ? 99 : q[0].lv) || p[1] - q[1]).map(p => p[0]);
 const shopItems = tab => tab === 'furn' ? shopOrder.filter(it => (!it.g || (it.both && gardenOpen())) && !it.multi) : tab === 'flower' ? shopOrder.filter(it => it.multi) : shopOrder.filter(it => (it.g && !it.multi) || it.both);
